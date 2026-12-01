@@ -270,6 +270,10 @@ Miroir de l'installation dans Home Assistant, onglet `homeassistant` (nœud `mir
 * Les noms : les entités MQTT de Home Assistant ont `has_entity_name`, le nom affiché peut donc être précédé du nom de l'appareil de la source selon la carte.
 
 
+## Dépôt d'état
+
+Onglet `status` : toutes les 30 minutes (premier envoi 6 minutes après le démarrage), le flow appelle l'outil `list_problems` en `admin` (`common - house - tool`, comme le résumé Telegram) et envoie le résultat en `POST` JSON à `DKNR_STATUS_URL`, avec `Authorization: Bearer DKNR_STATUS_TOKEN`. Vide ou absent : rien ne part (statut `off`). Adresse en https seulement (http accepté pour localhost, pour les essais). Les pièces sont envoyées par leur nom ; seules les entités visibles sont listées (comme l'outil). Le service extérieur garde le dernier état (Memento : `/api/status/<source>`, jeton créé dans sa page Sécurité, lu par Claude avec l'outil MCP `house_status`). Choix : la maison appelle, aucun accès entrant, en accord avec le serveur MCP limité au réseau local.
+
 ## Pistes et points ouverts
 
 * Délestage des thermostats quand la puissance dépasse l'abonnement (`temperature_duration_offloading` déjà prévu, non utilisé).

@@ -54,6 +54,8 @@ Le fichier docker-compose.yaml à la racine du dépôt lance **InfluxDB** et **D
 * **DKNR_TELEGRAM_SUMMARY** (facultatif) : heure du résumé journalier, `20:00` par défaut, `off` pour ne pas l'envoyer.
 * **DKNR_HA_URL** (facultatif) : adresse de Home Assistant, ex. `http://192.168.1.10:8123`. Sans elle, le miroir Home Assistant est désactivé.
 * **DKNR_HA_TOKEN** (facultatif) : jeton d'accès longue durée de Home Assistant. Sans lui, le miroir Home Assistant est désactivé.
+* **DKNR_STATUS_URL** (facultatif) : adresse (https) où envoyer toutes les 30 minutes la liste des choses à vérifier. Sans elle, rien n'est envoyé.
+* **DKNR_STATUS_TOKEN** (facultatif) : jeton envoyé avec (`Authorization: Bearer`). Sans lui, rien n'est envoyé.
 
 Le mot de passe du compte `admin` du tableau de bord ne se change pas dans l'interface : il est appliqué à chaque démarrage depuis ces variables. Pour le changer, modifiez la variable et redémarrez le conteneur.
 
@@ -154,6 +156,12 @@ La recopie a lieu une minute après le démarrage puis toutes les 5 minutes, et 
 
 Quand une source a changé le type d'une entité, Home Assistant garde l'ancienne entité (indisponible) à côté de la nouvelle : DKNR Domotic ne recopie que celle qui fonctionne et masque les autres. Vous pouvez supprimer ces anciennes entités dans Home Assistant.
 
+
+## Dépôt d'état
+
+DKNR Domotic peut envoyer lui-même, toutes les 30 minutes, la liste des choses à vérifier (la même que dans le résumé Telegram : alertes actives, piles faibles, entités muettes, anomalies des scènes) à un service extérieur qui garde le dernier état, par exemple [Memento](https://github.com/JcDenis/memento) pour un résumé du matin. C'est la maison qui appelle : aucun port à ouvrir, rien n'entre.
+
+Mise en place : mettez l'adresse complète dans **DKNR_STATUS_URL** (ex. `https://memento.example.org/api/status/maison`) et le jeton dans **DKNR_STATUS_TOKEN**, puis redémarrez le conteneur. L'envoi est un `POST` JSON (`source`, `version`, `generated_at`, `alerts`, `low_batteries`, `silent`, `scene_anomalies` ; pour chaque entité : nom, pièce, élément, valeur, unité, dernière nouvelle). L'état du nœud `status` (onglet **status**) montre l'heure du dernier envoi réussi.
 
 ## A faire
 
