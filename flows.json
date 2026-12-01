@@ -96,6 +96,14 @@
         "env": []
     },
     {
+        "id": "2c65e556f4e45b23",
+        "type": "tab",
+        "label": "status",
+        "disabled": false,
+        "info": "Dépôt d'état : envoie toutes les 30 minutes la liste des choses à vérifier (piles, entités muettes, alertes, scènes) à un service extérieur (ex. Memento). La maison appelle, rien n'entre. Désactivé sans DKNR_STATUS_URL et DKNR_STATUS_TOKEN.",
+        "env": []
+    },
+    {
         "id": "8767b9c7c802159a",
         "type": "group",
         "z": "4bc72a1112cb448c",
@@ -23561,6 +23569,137 @@
         "y": 1840,
         "wires": [
             []
+        ]
+    },
+    {
+        "id": "5cc832ad9029982f",
+        "type": "group",
+        "z": "2c65e556f4e45b23",
+        "name": "status - push",
+        "style": {
+            "fill": "#3f93cf",
+            "fill-opacity": "0.05",
+            "label": true
+        },
+        "nodes": [
+            "6e01e72726141914",
+            "115210dc68bed48c",
+            "09da19f2fd39e7fc",
+            "c330f301d2467e17",
+            "4ef50b324c111d1d"
+        ],
+        "x": 104,
+        "y": 59,
+        "w": 852,
+        "h": 142
+    },
+    {
+        "id": "6e01e72726141914",
+        "type": "inject",
+        "z": "2c65e556f4e45b23",
+        "g": "5cc832ad9029982f",
+        "name": "30min",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "1800",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "360",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 200,
+        "y": 100,
+        "wires": [
+            [
+                "115210dc68bed48c"
+            ]
+        ]
+    },
+    {
+        "id": "115210dc68bed48c",
+        "type": "function",
+        "z": "2c65e556f4e45b23",
+        "g": "5cc832ad9029982f",
+        "name": "status",
+        "func": "/*\nEvery 30 minutes: send the house check list (list_problems tool, as admin) to an outside service\nthat keeps the last state (ex. Memento, for the morning summary of Claude).\nThe house calls out, nothing comes in: no port to open. See docs/CONCEPTION.md \"Dépôt d'état\".\nDKNR_STATUS_URL (full address, ex. https://memento.example.org/api/status/maison) and DKNR_STATUS_TOKEN\n(sent as \"Authorization: Bearer\"): disabled if one of them is empty.\n*/\nconst url = String(env.get('DKNR_STATUS_URL') || '').trim();\nconst token = String(env.get('DKNR_STATUS_TOKEN') || '').trim();\nif (url === '' || token === '') {\n    node.status({ 'text': 'off' });\n\n    return;\n}\nif (!/^https:\\/\\/[^\\s/]+\\/\\S*$/.test(url) && !/^http:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?\\/\\S*$/.test(url)) {\n    node.status({ 'fill': 'red', 'text': 'DKNR_STATUS_URL: https only' });\n\n    return;\n}\nif (global.get('boot') === true || global.get('stop') === true) {\n\n    return;\n}\n\nlet p = {};\ntry {\n    const r = await node.linkcall('common - house - tool', { 'hmi': { 'login': 'admin' }, 'tool': 'list_problems' }, { 'timeout': 60000 });\n    p = typeof r.payload === 'object' && r.payload !== null ? r.payload : {};\n} catch (err) {\n    node.status({ 'fill': 'red', 'text': 'list_problems: ' + err.message });\n\n    return;\n}\n\n// Room names instead of ids, no hidden flag (only visible entities are listed)\nconst rooms = global.get('room.base') || {};\nconst room = (id) => String((rooms[id] || {}).name || id || '').replace(/^>\\s*/, '');\nconst item = (b) => ({ 'name': b.name, 'room': room(b.room), 'element': b.element, 'value': b.value, 'unit': b.unit, 'seen': b.seen, 'uid': b.uid });\nconst app = global.get('describe.app') || {};\n\nmsg.url = url;\nmsg.method = 'POST';\nmsg.headers = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };\nmsg.payload = JSON.stringify({\n    'source': 'dknr-domotic',\n    'version': String(app.version || ''),\n    'generated_at': new Date().toISOString(),\n    'alerts': (p.alerts || []).map(item),\n    'low_batteries': (p.low_batteries || []).map(item),\n    'silent': (p.silent || []).map(item),\n    'scene_anomalies': Array.isArray(p.scene_anomalies) ? p.scene_anomalies : []\n});\n\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 90,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 100,
+        "wires": [
+            [
+                "09da19f2fd39e7fc"
+            ]
+        ]
+    },
+    {
+        "id": "09da19f2fd39e7fc",
+        "type": "http request",
+        "z": "2c65e556f4e45b23",
+        "g": "5cc832ad9029982f",
+        "name": "push",
+        "method": "use",
+        "ret": "txt",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 570,
+        "y": 100,
+        "wires": [
+            [
+                "c330f301d2467e17"
+            ]
+        ]
+    },
+    {
+        "id": "c330f301d2467e17",
+        "type": "function",
+        "z": "2c65e556f4e45b23",
+        "g": "5cc832ad9029982f",
+        "name": "pushed",
+        "func": "// Answer of the outside service (token is never shown)\nif (msg.statusCode === 200) {\n    node.status({ 'fill': 'green', 'text': new Date().toLocaleTimeString() });\n} else {\n    node.status({ 'fill': 'red', 'text': 'HTTP ' + (msg.statusCode || '?') });\n    node.warn('status push: HTTP ' + (msg.statusCode || '?') + (msg.error ? ' ' + msg.error : ''));\n}\n\nreturn;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 760,
+        "y": 100,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "4ef50b324c111d1d",
+        "type": "catch",
+        "z": "2c65e556f4e45b23",
+        "g": "5cc832ad9029982f",
+        "name": "catch push",
+        "scope": [
+            "09da19f2fd39e7fc"
+        ],
+        "uncaught": false,
+        "x": 570,
+        "y": 160,
+        "wires": [
+            [
+                "c330f301d2467e17"
+            ]
         ]
     }
 ]

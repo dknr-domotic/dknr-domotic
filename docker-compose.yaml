@@ -9,6 +9,8 @@
 # - DKNR_TELEGRAM_SUMMARY (daily summary time, 20:00 by default, off to disable)
 # - DKNR_HA_URL (Home Assistant address, mirror disabled if empty)
 # - DKNR_HA_TOKEN (Home Assistant long-lived access token, mirror disabled if empty)
+# - DKNR_STATUS_URL (address where the house check list is sent every 30 minutes, disabled if empty)
+# - DKNR_STATUS_TOKEN (Bearer token for DKNR_STATUS_URL, disabled if empty)
 #
 name: DKNRDomotic
 
@@ -68,6 +70,8 @@ services:
       DKNR_TELEGRAM_SUMMARY: ${DKNR_TELEGRAM_SUMMARY:-}
       DKNR_HA_URL: ${DKNR_HA_URL:-}
       DKNR_HA_TOKEN: ${DKNR_HA_TOKEN:-}
+      DKNR_STATUS_URL: ${DKNR_STATUS_URL:-}
+      DKNR_STATUS_TOKEN: ${DKNR_STATUS_TOKEN:-}
     ports:
       - 1880:1880
     networks:
