@@ -105,6 +105,7 @@ Avec le topic `dknr` par défaut :
 * `dknr/set/<source>/<parent>/<entité>` : commandes envoyées par les pièces et les scènes.
 * `dknr/room/<source>/<parent>/<entité>` : pièce de chaque entité (identifiant), publiée en retenu pour les autres projets DKNR.
 * `dknr/data/room/<id>/name` et `dknr/data/room/<id>/outdoor` : nom de chaque pièce et `1` si elle est extérieure.
+* `dknr/data/boot/<source>` : publié par chaque source à son démarrage, `1` pendant qu'elle envoie sa pile de démarrage (toutes ses valeurs), puis `0`. Entre les deux, les valeurs répétées et les télécommandes de cette source ne déclenchent pas de scène (5 min au plus). Une source qui ne l'annonce pas est protégée 60 s après sa discovery.
 
 DKNR Domotic est lui-même la source `dknr` : ses modes et capteurs internes sont publiés et pilotés par les mêmes topics (ex : `dknr/set/dknr/command/light` avec `auto`, `high`, `low` ou `manual`).
 

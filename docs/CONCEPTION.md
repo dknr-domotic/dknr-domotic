@@ -42,7 +42,7 @@ Données persistées (export / import sélectif depuis la page Configuration : a
 | `energy` | entités choisies pour l'énergie (puissances, batterie, compteurs, `preferred_tariff`...) et sondes de température extérieure (`outdoor_temperature`, `outdoor_temperature_2`) |
 | `calendar`, `user`, `auth`, `mqtt`, `block` | calendrier, sessions des utilisateurs, comptes (rechargés depuis `user.json`), configuration MQTT, entités bloquées |
 
-Données de fonctionnement : `describe` (templates, éléments, routines par élément, unités textuelles, enums de la source dknr, pages, niveaux d'accès `describe.access`), `dictionary`, `form` (formulaires par onglet, clé `msg.hmi.id`), `stop`, `boot`, `sourceboot` (heure de démarrage annoncée par chaque source).
+Données de fonctionnement : `describe` (templates, éléments, routines par élément, unités textuelles, enums de la source dknr, pages, niveaux d'accès `describe.access`), `dictionary`, `form` (formulaires par onglet, clé `msg.hmi.id`), `stop`, `boot`, `sourceboot` (heure de démarrage annoncée par chaque source), `sourcestate` (démarrage en cours annoncé par `dknr/data/boot/<source>`).
 
 Les templates sont dans `describe.template` (nœud mémoire `c7b7c464c8142df7`) : `entity`, `discovery`, `source`, `parent`, `room`, `scene`, `trigger`, `routine`, `hmi`. **Toujours copier les objets imbriqués** (ex : `options`) au lieu de les partager avec le template.
 
@@ -55,7 +55,8 @@ Topic racine `dknr` par défaut :
 * `dknr/get/<source>/<parent>/<entité>` : valeur. `dknr/set/<source>/<parent>/<entité>` : commande.
 * `dknr/room/<source>/<parent>/<entité>` : identifiant de la pièce de l'entité, publié par dknr-domotic seul (lecture seule pour les autres).
 * `dknr/data/<type>/<id>/<champ>` : données de référence qui ne sont pas des entités, publiées par dknr-domotic. Aujourd'hui `dknr/data/room/<id>/name` et `dknr/data/room/<id>/outdoor` (`1` / `0`).
-* Règle : les branches sous la racine (`discovery`, `get`, `set`, `room`) sont indexées par `<source>/<parent>/<entité>` ; `data` contient le reste. `room` et `data` sont retenus, un message vide efface le topic. Ne jamais y publier de configuration ni de compte : tout client du broker les lit.
+* `dknr/data/boot/<source>` : publié par chaque source (non retenu), `1` à son démarrage puis `0` quand sa pile de démarrage est envoyée. Noté dans `sourcestate` (`{ boot, at }`, et `sourceboot` à `1`).
+* Règle : les branches sous la racine (`discovery`, `get`, `set`, `room`) sont indexées par `<source>/<parent>/<entité>` ; `data` contient le reste. `room` et `data` sont retenus (sauf `data/boot`), un message vide efface le topic. Ne jamais y publier de configuration ni de compte : tout client du broker les lit.
 
 Conventions communes à tous les dépôts dknr :
 
@@ -73,6 +74,7 @@ Conventions communes à tous les dépôts dknr :
   * l'unité vient du type pour `binary` (`b`), `enum`, `text` ;
   * les `options` sont **reconstruites depuis la discovery** à chaque message (liste convertie en `{ valeur: valeur }`, valeur non objet ignorée) ;
   * une discovery de source (`dknr/discovery/<source>`) note son démarrage dans `sourceboot`.
+  * démarrage d'une source (`routine - loop`) : les valeurs répétées et les télécommandes (élément `remote`) ne déclenchent pas de scène entre `dknr/data/boot/<source>` à `1` et à `0` (5 min au plus) ; une source qui n'annonce pas son démarrage est protégée 60 s après sa discovery.
 * Valeurs (`common - entity - get`) : normalisation, `msg.repeat` si la valeur n'a pas changé, historisation InfluxDB (bucket `domotic`, measurement = élément, champ = identifiant), déclenchement des scènes.
 * Commandes (`common - entity - set`) : publication sur `dknr/set`. Les entités de la source `dknr` passent aussi par MQTT (get / set) comme une source externe.
 * Pièces : identifiant `[a-z0-9_]`, 32 caractères au plus (niveau de topic MQTT), unique et non modifiable, vérifié à la création (page Configuration, qui ne renomme plus une pièce existante). Nom : lettres (accents compris), chiffres, espaces et `- ' ’ _ . ( )`, 40 caractères au plus, préfixe `> ` permis (pièces `home` et `system`) ; vérifié à la création et au renommage (page de la pièce). Nom vide à la création = identifiant.
