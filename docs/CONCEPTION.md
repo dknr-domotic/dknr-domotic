@@ -55,7 +55,7 @@ Topic racine `dknr` par défaut :
 * `dknr/get/<source>/<parent>/<entité>` : valeur. `dknr/set/<source>/<parent>/<entité>` : commande.
 * `dknr/room/<source>/<parent>/<entité>` : identifiant de la pièce de l'entité, publié par dknr-domotic seul (lecture seule pour les autres).
 * `dknr/data/<type>/<id>/<champ>` : données de référence qui ne sont pas des entités, publiées par dknr-domotic. Aujourd'hui `dknr/data/room/<id>/name` et `dknr/data/room/<id>/outdoor` (`1` / `0`).
-* `dknr/data/boot/<source>` : publié par chaque source (non retenu), `1` à son démarrage puis `0` quand sa pile de démarrage est envoyée. Noté dans `sourcestate` (`{ boot, at }`, et `sourceboot` à `1`).
+* `dknr/data/boot/<source>` : publié par chaque source (non retenu), `1` à son démarrage (plusieurs fois) puis `0` quand sa pile de démarrage est envoyée. Noté dans `sourcestate` (`{ boot, at, since }`) ; un vrai démarrage (premier `1`) met à jour `sourceboot` et s'ajoute à `sourcestarts` (heures des démarrages de la dernière heure).
 * Règle : les branches sous la racine (`discovery`, `get`, `set`, `room`) sont indexées par `<source>/<parent>/<entité>` ; `data` contient le reste. `room` et `data` sont retenus (sauf `data/boot`), un message vide efface le topic. Ne jamais y publier de configuration ni de compte : tout client du broker les lit.
 
 Conventions communes à tous les dépôts dknr :
@@ -203,7 +203,7 @@ dknr-domotic expose un serveur [MCP](https://modelcontextprotocol.io) pour qu'un
 | `list_entities` | filtres pièce, source, élément, texte ; entités cachées ou bloquées avec `include_hidden` | `room.view` (+ `entity.view` pour les cachées) |
 | `get_entity` | entité, discovery, options, scènes qui la pilotent ou qu'elle déclenche | `room.view` (+ `entity.view` si cachée) |
 | `get_history` | valeurs InfluxDB des dernières heures (1 à 168), agrégées, ou chaque changement avec `raw` (500 au plus) | `room.view` |
-| `list_problems` | entités muettes (règle de la page des pièces : 48 h, 1 h pour une puissance non nulle hors commande ; sans les télécommandes, qui ne publient qu'à l'appui), batteries à 15 % ou moins (sans la source de la batterie choisie dans la page Energie : stockage domestique, pas une pile), alertes actives, anomalies de scène : dernier passage arrêté sur « not found », « error » ou « invalid », scène sans déclencheur. Les arrêts normaux (valeur inchangée, entrée entre les deux seuils, pas de sortie pour cette entrée, pas de mode `dknr` pour l'élément, thermostat atteint, scène désactivée) n'y sont pas : le résumé garde chaque passage qui n'envoie rien | `room.view` (scènes : `scene.view`) |
+| `list_problems` | sources qui redémarrent en boucle (3 démarrages ou plus en 1 h, `restart`) ou bloquées au démarrage (annoncées depuis plus de 5 min, `stuck`) ; entités muettes (règle de la page des pièces : 48 h, 1 h pour une puissance non nulle hors commande ; sans les télécommandes, qui ne publient qu'à l'appui), batteries à 15 % ou moins (sans la source de la batterie choisie dans la page Energie : stockage domestique, pas une pile), alertes actives, anomalies de scène : dernier passage arrêté sur « not found », « error » ou « invalid », scène sans déclencheur. Les arrêts normaux (valeur inchangée, entrée entre les deux seuils, pas de sortie pour cette entrée, pas de mode `dknr` pour l'élément, thermostat atteint, scène désactivée) n'y sont pas : le résumé garde chaque passage qui n'envoie rien | `room.view` (scènes : `scene.view`) |
 | `list_scenes` | scènes (cible, activée, routines actives, déclencheurs, échec gardé) | `scene.view` |
 | `get_scene` | scène complète, déclencheurs avec nom et valeur, dernier échec, dernier ordre réussi | `scene.view` |
 
@@ -240,7 +240,7 @@ Bot Telegram dans l'onglet `telegram` : questions sur la maison (lecture seule),
 
 ### Alertes
 
-* Problèmes = outil `list_problems` lu en `admin` : alertes actives (dont les entités de défaut des sources), piles faibles, entités muettes, anomalies de scène. Clé par problème (`alert:<uid>`, `battery:<uid>`, `silent:<uid>`, `scene:<cible>:<routines>`).
+* Problèmes = outil `list_problems` lu en `admin` : alertes actives (dont les entités de défaut des sources), sources qui redémarrent en boucle ou bloquées au démarrage, piles faibles, entités muettes, anomalies de scène. Clé par problème (`alert:<uid>`, `battery:<uid>`, `silent:<uid>`, `scene:<cible>:<routines>`).
 * Problèmes connus gardés dans le contexte `file` : pas de rafale au redémarrage. Au tout premier passage, rien n'est envoyé (état de départ).
 * Un message par passage (nouveaux, puis résolus), 30 lignes au plus par partie. Un problème n'est « résolu » qu'après une absence de 2 minutes (alerte), 10 minutes (muet, scène) ou 6 heures (pile), pour éviter les va-et-vient.
 * Rien pendant le démarrage (`boot` / `stop`).

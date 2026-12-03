@@ -160,7 +160,7 @@ Quand une source a changé le type d'une entité, Home Assistant garde l'ancienn
 
 ## Dépôt d'état
 
-DKNR Domotic peut envoyer lui-même, toutes les 30 minutes, la liste des choses à vérifier (la même que dans le résumé Telegram : alertes actives, piles faibles, entités muettes, anomalies des scènes) à un service extérieur qui garde le dernier état, par exemple [Memento](https://github.com/JcDenis/memento) pour un résumé du matin. C'est la maison qui appelle : aucun port à ouvrir, rien n'entre.
+DKNR Domotic peut envoyer lui-même, toutes les 30 minutes, la liste des choses à vérifier (la même que dans le résumé Telegram : sources qui redémarrent en boucle ou bloquées au démarrage, alertes actives, piles faibles, entités muettes, anomalies des scènes) à un service extérieur qui garde le dernier état, par exemple [Memento](https://github.com/JcDenis/memento) pour un résumé du matin. C'est la maison qui appelle : aucun port à ouvrir, rien n'entre.
 
 Mise en place : mettez l'adresse complète dans **DKNR_STATUS_URL** (ex. `https://memento.example.org/api/status/maison`) et le jeton dans **DKNR_STATUS_TOKEN**, puis redémarrez le conteneur. L'envoi est un `POST` JSON (`source`, `version`, `generated_at`, `alerts`, `low_batteries`, `silent`, `scene_anomalies` ; pour chaque entité : nom, pièce, élément, valeur, unité, dernière nouvelle). L'état du nœud `status` (onglet **status**) montre l'heure du dernier envoi réussi.
 
