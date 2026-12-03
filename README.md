@@ -91,7 +91,15 @@ Une scène pilote une entité cible (lumière, volet, serrure, chauffe-eau, ther
 * **Humidité**, **veilleuse**, **tarif** favorable, **puissance** consommée (arrêt quand l'appareil ne consomme plus).
 * **Quotidien** : une seule fois par jour.
 * **Durée** : arrêt automatique après un délai, aussi après un allumage manuel.
-* **Thermostat** : consigne confort, éco ou hors gel, sondes intérieures (déclencheurs de la scène) et température extérieure (une ou deux sondes choisies dans la page **Energie**, menu Entités, qui déclenchent toutes les scènes thermostat : inutile de les ajouter aux déclencheurs), durée de chauffe calculée, arrêt fenêtre ouverte, refroidissement sur énergie solaire.
+* **Thermostat** : consigne confort, éco ou hors gel, sondes intérieures (déclencheurs de la scène) et température extérieure (une ou deux sondes choisies dans la page **Energie**, menu Entités, qui déclenchent toutes les scènes thermostat : inutile de les ajouter aux déclencheurs), durée de chauffe calculée par cycle (voir ci-dessous), arrêt fenêtre ouverte, refroidissement sur énergie solaire.
+
+  Calcul du thermostat : à chaque cycle (60 min par défaut), la cible est allumée pendant une part du cycle, la **puissance** en %, recalculée chaque minute :
+  * chauffage : `coefficient intérieur × (consigne − intérieur) + coefficient extérieur × (consigne − extérieur)` ;
+  * froid : `coefficient intérieur × (intérieur − consigne) + coefficient extérieur × (extérieur − consigne)`.
+
+  Le coefficient extérieur donne la puissance qu'il faut pour tenir la consigne (les pertes augmentent avec l'écart à l'extérieur), le coefficient intérieur rattrape l'écart à la consigne. La puissance est bornée entre 0 et 100 % ; sous la **puissance minimale** elle vaut 0, au-dessus de 100 − minimum elle vaut 100 (pas de marche ou d'arrêt trop court). Sécurité : pas de chauffe au-delà de consigne + 1 °C, pas de froid en dessous de consigne − 1 °C. Réglage : si la pièce reste sous la consigne, augmenter le coefficient extérieur ; si elle la dépasse, le baisser ; le coefficient intérieur règle la vitesse de rattrapage (valeurs de départ : 30 et 3).
+
+  **Apprentissage** (chauffage, case à cocher dans la scène, activée par défaut) : à la fin de chaque cycle complet, avec la même consigne et fenêtres fermées, le coefficient extérieur est corrigé un peu d'après la température intérieure moyenne du cycle (pièce sous la consigne = un peu plus, au-dessus = un peu moins). Pas de correction quand le radiateur est déjà à fond et que la pièce reste froide (limite de l'appareil), ni quand il est arrêté et que la pièce reste chaude (autre source de chaleur, soleil). La valeur apprise part du coefficient de la scène, reste entre le quart et quatre fois cette valeur, et repart de zéro si on change le coefficient à la main. Décocher l'apprentissage fige la valeur apprise (phase d'apprentissage terminée) ; pour revenir à la valeur de la scène, changer le coefficient extérieur. La valeur apprise est visible dans le résumé de la scène (`coefficient`).
 
 Les modes de la source `dknr` (ex : `dknr/sensor/nycthemer` pour le jour / la nuit) peuvent servir de déclencheurs.
 
