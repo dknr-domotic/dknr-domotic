@@ -3274,7 +3274,7 @@
         "z": "4bc72a1112cb448c",
         "g": "22d16135f27f9975",
         "name": "memory",
-        "func": "// Execute some task on boot\n\n// First announce we boot, (stop scene)\nif (msg.payload === true) {\n    global.set('boot', true);\n}\n\n// Annonce to stop activity\nglobal.set('stop', true);\n\n// Check persistent autologin\nglobal.set('autologin', (global.get('autologin', 'file') || false), 'file');\n\n// Memory source and destination\nconst places = ['file', 'default'];\nconst place = msg.payload === true ? places : [places[1], places[0]];\n\nnode.status({text: place[0] + ' to ' + place[1]});\n\n// Memories to manage\nconst persistent = {\n    'auth': { },\n    'mqtt': { },\n    'room': { },\n    'source': { },\n    'parent': { },\n    'discovery': { },\n    'entity': { },\n    'block': { },\n    'calendar': { },\n    'energy': { },\n    'scene': { },\n    'dknr': { },\n    'user': { }\n}\n\n// Copy backup or at least init\nfor (const key in persistent) {\n    let src = global.get(key, place[0]);\n    if (typeof src !== 'object') {\n        src = persistent[key];\n    }\n    global.set(key, src, place[1]);\n}\n\n// Stop here on backup process\nif (msg.payload === false) {\n\n    // Annonce to stop activity\n    global.set('stop', false);\n\n    return;\n}\n\n// Check initial memories\nconst room = global.get('room'); //autoupdate\nif (typeof room.base !== 'object') {\n    room.base = {};\n}\nif (typeof room.base.home !== 'object') {\n    room.base.home = {\n        'id': 'home',\n        'name': '> Home',\n        'outdoor': 0\n    };\n}\nif (typeof room.base.system !== 'object') {\n    room.base.system = {\n        'id': 'system',\n        'name': '> System',\n        'outdoor': 0\n    };\n}\n\n// Reset non persistent memories\nconst versatile = {\n    'auth': {},\n    'browser': {},\n    'describe': {\n        'app': {\n            'project': '',\n            'title': '',\n            'version': '',\n            'mdi': '',\n            'login': false // auto login \n        },\n        'hmi': {\n            'id': '',\n            'session': '',\n            'login': '',\n            'level': '',\n            'lang': 'en',\n            'page': 'ui - page - auth',\n            'room': '',\n            'time': 0\n        },\n        'template': {\n            'hmi': {\n                'id': '',\n                'session': '',\n                'login': '',\n                'level': '',\n                'lang': 'en',\n                'page': 'ui - page - auth',\n                'room': '',\n                'time': 0\n            },\n            'room': {\n                'id': '',\n                'name': '',\n                'outdoor': 0\n            },\n            'parent': {\n                'id': '',\n                'name': '',\n                'seen': 0\n            },\n            'source': {\n                'title': '',\n                'version': '',\n                'git': '',\n                'mdi': ''\n            },\n            'discovery': {\n                'name': '',\n                'group': '',\n                'type': '',\n                'unit': '',\n                'value': 0,\n                'options': {}\n            },\n            'entity': {\n                'uid': '',\n                'source': '',\n                'id': '',\n                'name': '',\n                'parent': '',\n                'value': '',\n                'group': '',\n                'room': '',\n                'element': '',\n                'unit': '',\n                'seen': 0,\n                'enabled': 0,\n                'hidden': 1,\n                'options': { }\n            },\n            'scene': {\n                'target': '',\n                'enabled': 0,\n                'on': 1,\n                'off': 0,\n                'motion': 0,\n                'aperture': 0,\n                'nocturnal': 0,\n                'diurnal': 0,\n                'confort': 0,\n                'eco': 0,\n                'nightlight': 0,\n                'retention': 0,\n                'duration': 60, //minutes\n                'high': '70',\n                'low': '30',\n                'illuminance': 0, //2000\n                'darkness': 0, //200\n                'humidity': 0,\n                'daily': 0,\n                'openwork': 0,\n                'tariff': 0, // limit to a given tariff (see energy preferred tariff)\n                'power': 0, // to check if target is really off\n                'timer': 0, // for duration routine\n                'today': 0, // for daily routine, 1=executed today else 0\n                'pending': '', // for aperture routine, order (true / false) blocked while an aperture is opened\n\n                'temperature_setpoint_eco': 19,\n                'temperature_setpoint_confort': 21,\n                'temperature_setpoint_cold': 18,\n                'temperature_coefficient_indoor': 30, // % of the cycle by °C under the setpoint\n                'temperature_coefficient_outdoor': 3, // % of the cycle by °C between setpoint and outdoor\n                'temperature_duration_aperture': 5,\n                'temperature_duration_preheat': 10, // minimum power, % of the cycle\n                'temperature_duration_cycle': 60,\n                'temperature_duration_offloading': 60,\n                'temperature_power_consumption': 1000,\n                'temperature_energy_free': 0,\n                'temperature_learning': 1, // learning of the outdoor coefficient (heating)\n\n                'temperature_aperture_opened': 0,\n                'temperature_aperture_timer': 0,\n                'temperature_pilot_state': 'stopped',\n                'temperature_pilot_last': 0, // start of the current cycle\n                'temperature_learning_coefficient': 0, // learned outdoor coefficient\n                'temperature_learning_base': 0, // scene outdoor coefficient the learning started from\n                'temperature_learning_setpoint': 0, // setpoint at the start of the current cycle\n                'temperature_learning_sum': 0, // indoor temperatures of the current cycle\n                'temperature_learning_count': 0,\n                'temperature_learning_on': 0, // runs while on in the current cycle\n                'temperature_learning_first': 0 // indoor temperature at the start of the current cycle\n            },\n            'trigger': {\n                'inputhigh': 1, // Minimal input level for high level\n                'inputlow': 0, // Maximal input level for low high level\n                'outputhigh': 'high', // Output level on high input level. [none,high,low,toggle]\n                'outputlow': 'low' // output level for low input level [none, high, low, toggle]\n            },\n            'routine': {\n                'topic': '',\n                'payload': false,\n                'replay': false,\n                'rsp': true,\n                'iam': false,\n                'scene': {},\n                'param': {},\n                'trigger': {},\n                'target': {},\n                'routines': []\n            }\n        },\n        // Enumerators by source and entity id (see common - dknr)\n        'enum': { },\n        // Binary element with revert value\n        'reverts': [],//['aperture', 'door', 'window', 'lock'],\n        // Non numeric units\n        'texts': ['', 'chex', 'enum', 'text', 'time'],\n        // Elements icons\n        'elements': {\n            'switch': ['toggle-switch-off-outline', 'toggle-switch-outline', 'Switch'],\n            'plug': ['power-plug-off', 'power-plug', 'Plug'],\n            'power': ['flash-outline', 'flash', 'Power'],\n            'current': ['current-ac', 'current-ac', 'Current'],\n            'frequency': ['sine-wave', 'sine-wave', 'Frequency'],\n            'voltage': ['current-dc', 'current-dc', 'Frequency'],\n            'energy': ['meter-electric-outline', 'meter-electric', 'Energy'],\n            'light': ['lightbulb-off', 'lightbulb', 'Light'],\n            'remote': ['remote-off', 'remote', 'Remote'],\n            'door': ['door-closed', 'door-open', 'Door'], // 0=open\n            'window': ['window-closed-variant', 'window-open-variant', 'Window'], //0=open\n            'lock': ['lock-off', 'lock', 'Lock'], //0=open\n            'shutter': ['window-shutter', 'window-shutter-open', 'Shutter'],\n            'slider': ['door-sliding', 'door-sliding-open', 'Slider'],\n            'waterboiler': ['water-boiler-off', 'water-boiler', 'Waterboiler'],\n            'alert': ['bell-off', 'bell', 'Alert'],\n            'sound': ['volume-off', 'volume-high', 'Sound'],\n            'motion': ['motion-sensor-off', 'motion-sensor', 'Motion'],\n            'temperature': ['thermometer-off', 'thermometer', 'Temperature'],\n            'humidity': ['water-percent-alert', 'water-percent', 'Humidity'],\n            'illuminance': ['sun-wireless-outline', 'sun-wireless', 'Illuminance'],\n            'pressure': ['gauge', 'gauge', 'Pressure'],\n            'fan': ['fan-off', 'fan', 'Fan'],\n            'direction': ['swap-horizontal', 'swap-horizontal-bold', 'Direction'],\n            'time': ['clock-outline', 'clock', 'Time'],\n            'battery': ['battery-low', 'battery', 'Battery'],\n            'mode': ['home-switch-outline', 'home-switch', 'Mode'],\n            'text': ['clipboard-text-off', 'clipboard-text', 'Text'],\n            'location': ['map-marker-off-outline', 'map-marker', 'Location'],\n            'color': ['palette', 'palette', 'Color'],\n            'tariff': ['currency-eur-off', 'currency-eur', 'Tariff']\n        },\n        // Calendar event type\n        'calendar': {\n            'birthday': [ 'cake-variant-outline', 'cake-variant' ],\n            'rendezvous': [ 'alarm-off', 'alarm' ],\n            'trashbin': [ 'trash-can-outline', 'trash-can' ],\n            'recyclebin': [ 'recycle-vairant', 'recycle' ]\n        },\n        // Scene elements fields\n        'scenes': {\n            'humidity': ['enabled', 'on', 'off', 'duration', 'humidity'],\n            'light': ['enabled', 'on', 'off', 'high', 'low', 'motion', 'retention', 'duration', 'diurnal', 'nocturnal', 'nightlight', 'illuminance', 'darkness'],\n            'shutter': ['enabled', 'on', 'off', 'aperture', 'diurnal', 'nocturnal', 'illuminance', 'darkness', 'openwork', 'daily'],\n            'lock': ['enabled', 'on', 'off', 'aperture', 'diurnal', 'nocturnal', 'confort', 'eco'],\n            'waterboiler': ['enabled', 'on', 'off', 'duration', 'power', 'tariff', 'daily'],\n            'color': ['enabled', 'on', 'off'],\n            'temperature': [\n                'enabled',\n                'on',\n                'off',\n                'temperature_setpoint_eco',\n                'temperature_setpoint_confort',\n                'temperature_setpoint_cold',\n                'temperature_coefficient_indoor',\n                'temperature_coefficient_outdoor',\n                'temperature_duration_aperture',\n                'temperature_duration_preheat',\n                'temperature_duration_cycle',\n                'temperature_duration_offloading',\n                'temperature_power_consumption',\n                'temperature_energy_free',\n                'temperature_learning'\n            ]\n        },\n        // Scene routines fields\n        'routines': {\n            'motion': ['motion-sensor-off', 'motion-sensor'],\n            'aperture': ['door-closed', 'door-open'],\n            'nocturnal': ['shield-moon-outline', 'shield-moon'],\n            'diurnal': ['shield-sun-outline', 'shield-sun'],\n            'confort': ['sofa-single', 'sofa-single-outline'],\n            'eco': ['sprout-outline', 'sprout'],\n            'nightlight': ['lightbulb-night-outline', 'lightbulb-night'],\n            'retention': ['timeline-clock-outline', 'timeline-clock'],\n            'daily': ['calendar-remove', 'calendar-check'],\n            'openwork': ['storefront-remove-outline', 'storefront-check'],\n            'duration': ['timer-remove-outline', 'timer-check'],\n            'illuminance': ['sun-wireless-outline', 'sun-wireless'],\n            'darkness': ['brightness-5', 'brightness-4'],\n            'humidity': ['water-percent-alert', 'water-percent'],\n            'temperature_energy_free': ['lightning-bolt-outline', 'lightning-bolt']\n        },\n        'color': {\n            'on': '#008000',\n            'off': '#FF0000',\n            'median': '#F08000',\n            'none': '#808000',\n            'theme': '#0094CE',\n            'empty': '#CCCCCC'\n        },\n        // Color palette (unit chex): key => #rrggbb, labels in dictionary option_color.\n        // A color command accepts #rrggbb, a palette key or a color command (see common - entity - set)\n        'palette': {\n            'white': '#FFFFFF',\n            'warmwhite': '#FFB46B',\n            'red': '#FF0000',\n            'orange': '#FF8000',\n            'yellow': '#FFFF00',\n            'green': '#00FF00',\n            'cyan': '#00FFFF',\n            'blue': '#0000FF',\n            'purple': '#8000FF',\n            'pink': '#FF00FF'\n        },\n        'colorcommands': ['next', 'prev', 'hue_up', 'hue_down'],\n        'access': {\n            \n        },\n        'page': {\n            \n        }\n    },\n    'dictionary': {},\n    'form': {}\n};\nfor (const key in versatile) {\n    global.set(key, versatile[key]);\n}\n\n// Register page and more\nnode.send([null, msg]);\n\n// Wait registrations\nawait new Promise(resolve => setTimeout(resolve, 1000));\n\n// Reorder pages (menu icons)\nlet sorter = [];\nlet data = {};\nconst pages = global.get('describe.page');\nfor (const p in pages) {\n    sorter.push({\n        'order': pages[p]['order'],\n        'page': p,\n        'data': { ...pages[p] }\n    });\n}\nsorter.sort((a, b) => a.order - b.order);\nsorter.forEach((page) => {\n    data[page['page']] = page['data'];\n});\nglobal.set('describe.page', data);\n\n// Continue boot\nreturn [msg, null];",
+        "func": "// Execute some task on boot\n\n// First announce we boot, (stop scene)\nif (msg.payload === true) {\n    global.set('boot', true);\n}\n\n// Annonce to stop activity\nglobal.set('stop', true);\n\n// Check persistent autologin\nglobal.set('autologin', (global.get('autologin', 'file') || false), 'file');\n\n// Memory source and destination\nconst places = ['file', 'default'];\nconst place = msg.payload === true ? places : [places[1], places[0]];\n\nnode.status({text: place[0] + ' to ' + place[1]});\n\n// Memories to manage\nconst persistent = {\n    'auth': { },\n    'mqtt': { },\n    'room': { },\n    'source': { },\n    'parent': { },\n    'discovery': { },\n    'entity': { },\n    'block': { },\n    'calendar': { },\n    'energy': { },\n    'scene': { },\n    'dknr': { },\n    'user': { }\n}\n\n// Copy backup or at least init\nfor (const key in persistent) {\n    let src = global.get(key, place[0]);\n    if (typeof src !== 'object') {\n        src = persistent[key];\n    }\n    global.set(key, src, place[1]);\n}\n\n// Stop here on backup process\nif (msg.payload === false) {\n\n    // Annonce to stop activity\n    global.set('stop', false);\n\n    return;\n}\n\n// Check initial memories\nconst room = global.get('room'); //autoupdate\nif (typeof room.base !== 'object') {\n    room.base = {};\n}\nif (typeof room.base.home !== 'object') {\n    room.base.home = {\n        'id': 'home',\n        'name': '> Home',\n        'outdoor': 0\n    };\n}\nif (typeof room.base.system !== 'object') {\n    room.base.system = {\n        'id': 'system',\n        'name': '> System',\n        'outdoor': 0\n    };\n}\n\n// Reset non persistent memories\nconst versatile = {\n    'auth': {},\n    'browser': {},\n    'describe': {\n        'app': {\n            'project': '',\n            'title': '',\n            'version': '',\n            'mdi': '',\n            'login': false // auto login \n        },\n        'hmi': {\n            'id': '',\n            'session': '',\n            'login': '',\n            'level': '',\n            'lang': 'en',\n            'page': 'ui - page - auth',\n            'room': '',\n            'time': 0\n        },\n        'template': {\n            'hmi': {\n                'id': '',\n                'session': '',\n                'login': '',\n                'level': '',\n                'lang': 'en',\n                'page': 'ui - page - auth',\n                'room': '',\n                'time': 0\n            },\n            'room': {\n                'id': '',\n                'name': '',\n                'outdoor': 0\n            },\n            'parent': {\n                'id': '',\n                'name': '',\n                'seen': 0\n            },\n            'source': {\n                'title': '',\n                'version': '',\n                'git': '',\n                'mdi': ''\n            },\n            'discovery': {\n                'name': '',\n                'group': '',\n                'type': '',\n                'unit': '',\n                'value': 0,\n                'options': {},\n                'snapshot': ''\n            },\n            'entity': {\n                'uid': '',\n                'source': '',\n                'id': '',\n                'name': '',\n                'parent': '',\n                'value': '',\n                'group': '',\n                'room': '',\n                'element': '',\n                'unit': '',\n                'seen': 0,\n                'enabled': 0,\n                'hidden': 1,\n                'options': { }\n            },\n            'scene': {\n                'target': '',\n                'enabled': 0,\n                'on': 1,\n                'off': 0,\n                'motion': 0,\n                'aperture': 0,\n                'nocturnal': 0,\n                'diurnal': 0,\n                'confort': 0,\n                'eco': 0,\n                'nightlight': 0,\n                'retention': 0,\n                'duration': 60, //minutes\n                'high': '70',\n                'low': '30',\n                'illuminance': 0, //2000\n                'darkness': 0, //200\n                'humidity': 0,\n                'daily': 0,\n                'openwork': 0,\n                'tariff': 0, // limit to a given tariff (see energy preferred tariff)\n                'power': 0, // to check if target is really off\n                'timer': 0, // for duration routine\n                'today': 0, // for daily routine, 1=executed today else 0\n                'pending': '', // for aperture routine, order (true / false) blocked while an aperture is opened\n\n                'temperature_setpoint_eco': 19,\n                'temperature_setpoint_confort': 21,\n                'temperature_setpoint_cold': 18,\n                'temperature_coefficient_indoor': 30, // % of the cycle by °C under the setpoint\n                'temperature_coefficient_outdoor': 3, // % of the cycle by °C between setpoint and outdoor\n                'temperature_duration_aperture': 5,\n                'temperature_duration_preheat': 10, // minimum power, % of the cycle\n                'temperature_duration_cycle': 60,\n                'temperature_duration_offloading': 60,\n                'temperature_power_consumption': 1000,\n                'temperature_energy_free': 0,\n                'temperature_learning': 1, // learning of the outdoor coefficient (heating)\n\n                'temperature_aperture_opened': 0,\n                'temperature_aperture_timer': 0,\n                'temperature_pilot_state': 'stopped',\n                'temperature_pilot_last': 0, // start of the current cycle\n                'temperature_learning_coefficient': 0, // learned outdoor coefficient\n                'temperature_learning_base': 0, // scene outdoor coefficient the learning started from\n                'temperature_learning_setpoint': 0, // setpoint at the start of the current cycle\n                'temperature_learning_sum': 0, // indoor temperatures of the current cycle\n                'temperature_learning_count': 0,\n                'temperature_learning_on': 0, // runs while on in the current cycle\n                'temperature_learning_first': 0 // indoor temperature at the start of the current cycle\n            },\n            'trigger': {\n                'inputhigh': 1, // Minimal input level for high level\n                'inputlow': 0, // Maximal input level for low high level\n                'outputhigh': 'high', // Output level on high input level. [none,high,low,toggle]\n                'outputlow': 'low' // output level for low input level [none, high, low, toggle]\n            },\n            'routine': {\n                'topic': '',\n                'payload': false,\n                'replay': false,\n                'rsp': true,\n                'iam': false,\n                'scene': {},\n                'param': {},\n                'trigger': {},\n                'target': {},\n                'routines': []\n            }\n        },\n        // Enumerators by source and entity id (see common - dknr)\n        'enum': { },\n        // Binary element with revert value\n        'reverts': [],//['aperture', 'door', 'window', 'lock'],\n        // Non numeric units\n        'texts': ['', 'chex', 'enum', 'text', 'time'],\n        // Elements icons\n        'elements': {\n            'switch': ['toggle-switch-off-outline', 'toggle-switch-outline', 'Switch'],\n            'plug': ['power-plug-off', 'power-plug', 'Plug'],\n            'power': ['flash-outline', 'flash', 'Power'],\n            'current': ['current-ac', 'current-ac', 'Current'],\n            'frequency': ['sine-wave', 'sine-wave', 'Frequency'],\n            'voltage': ['current-dc', 'current-dc', 'Frequency'],\n            'energy': ['meter-electric-outline', 'meter-electric', 'Energy'],\n            'light': ['lightbulb-off', 'lightbulb', 'Light'],\n            'remote': ['remote-off', 'remote', 'Remote'],\n            'door': ['door-closed', 'door-open', 'Door'], // 0=open\n            'window': ['window-closed-variant', 'window-open-variant', 'Window'], //0=open\n            'lock': ['lock-off', 'lock', 'Lock'], //0=open\n            'shutter': ['window-shutter', 'window-shutter-open', 'Shutter'],\n            'slider': ['door-sliding', 'door-sliding-open', 'Slider'],\n            'waterboiler': ['water-boiler-off', 'water-boiler', 'Waterboiler'],\n            'alert': ['bell-off', 'bell', 'Alert'],\n            'sound': ['volume-off', 'volume-high', 'Sound'],\n            'motion': ['motion-sensor-off', 'motion-sensor', 'Motion'],\n            'temperature': ['thermometer-off', 'thermometer', 'Temperature'],\n            'humidity': ['water-percent-alert', 'water-percent', 'Humidity'],\n            'illuminance': ['sun-wireless-outline', 'sun-wireless', 'Illuminance'],\n            'pressure': ['gauge', 'gauge', 'Pressure'],\n            'fan': ['fan-off', 'fan', 'Fan'],\n            'direction': ['swap-horizontal', 'swap-horizontal-bold', 'Direction'],\n            'time': ['clock-outline', 'clock', 'Time'],\n            'battery': ['battery-low', 'battery', 'Battery'],\n            'mode': ['home-switch-outline', 'home-switch', 'Mode'],\n            'text': ['clipboard-text-off', 'clipboard-text', 'Text'],\n            'location': ['map-marker-off-outline', 'map-marker', 'Location'],\n            'color': ['palette', 'palette', 'Color'],\n            'tariff': ['currency-eur-off', 'currency-eur', 'Tariff']\n        },\n        // Calendar event type\n        'calendar': {\n            'birthday': [ 'cake-variant-outline', 'cake-variant' ],\n            'rendezvous': [ 'alarm-off', 'alarm' ],\n            'trashbin': [ 'trash-can-outline', 'trash-can' ],\n            'recyclebin': [ 'recycle-vairant', 'recycle' ]\n        },\n        // Scene elements fields\n        'scenes': {\n            'humidity': ['enabled', 'on', 'off', 'duration', 'humidity'],\n            'light': ['enabled', 'on', 'off', 'high', 'low', 'motion', 'retention', 'duration', 'diurnal', 'nocturnal', 'nightlight', 'illuminance', 'darkness'],\n            'shutter': ['enabled', 'on', 'off', 'aperture', 'diurnal', 'nocturnal', 'illuminance', 'darkness', 'openwork', 'daily'],\n            'lock': ['enabled', 'on', 'off', 'aperture', 'diurnal', 'nocturnal', 'confort', 'eco'],\n            'waterboiler': ['enabled', 'on', 'off', 'duration', 'power', 'tariff', 'daily'],\n            'color': ['enabled', 'on', 'off'],\n            'temperature': [\n                'enabled',\n                'on',\n                'off',\n                'temperature_setpoint_eco',\n                'temperature_setpoint_confort',\n                'temperature_setpoint_cold',\n                'temperature_coefficient_indoor',\n                'temperature_coefficient_outdoor',\n                'temperature_duration_aperture',\n                'temperature_duration_preheat',\n                'temperature_duration_cycle',\n                'temperature_duration_offloading',\n                'temperature_power_consumption',\n                'temperature_energy_free',\n                'temperature_learning'\n            ]\n        },\n        // Scene routines fields\n        'routines': {\n            'motion': ['motion-sensor-off', 'motion-sensor'],\n            'aperture': ['door-closed', 'door-open'],\n            'nocturnal': ['shield-moon-outline', 'shield-moon'],\n            'diurnal': ['shield-sun-outline', 'shield-sun'],\n            'confort': ['sofa-single', 'sofa-single-outline'],\n            'eco': ['sprout-outline', 'sprout'],\n            'nightlight': ['lightbulb-night-outline', 'lightbulb-night'],\n            'retention': ['timeline-clock-outline', 'timeline-clock'],\n            'daily': ['calendar-remove', 'calendar-check'],\n            'openwork': ['storefront-remove-outline', 'storefront-check'],\n            'duration': ['timer-remove-outline', 'timer-check'],\n            'illuminance': ['sun-wireless-outline', 'sun-wireless'],\n            'darkness': ['brightness-5', 'brightness-4'],\n            'humidity': ['water-percent-alert', 'water-percent'],\n            'temperature_energy_free': ['lightning-bolt-outline', 'lightning-bolt']\n        },\n        'color': {\n            'on': '#008000',\n            'off': '#FF0000',\n            'median': '#F08000',\n            'none': '#808000',\n            'theme': '#0094CE',\n            'empty': '#CCCCCC'\n        },\n        // Color palette (unit chex): key => #rrggbb, labels in dictionary option_color.\n        // A color command accepts #rrggbb, a palette key or a color command (see common - entity - set)\n        'palette': {\n            'white': '#FFFFFF',\n            'warmwhite': '#FFB46B',\n            'red': '#FF0000',\n            'orange': '#FF8000',\n            'yellow': '#FFFF00',\n            'green': '#00FF00',\n            'cyan': '#00FFFF',\n            'blue': '#0000FF',\n            'purple': '#8000FF',\n            'pink': '#FF00FF'\n        },\n        'colorcommands': ['next', 'prev', 'hue_up', 'hue_down'],\n        'access': {\n            \n        },\n        'page': {\n            \n        }\n    },\n    'dictionary': {},\n    'form': {}\n};\nfor (const key in versatile) {\n    global.set(key, versatile[key]);\n}\n\n// Register page and more\nnode.send([null, msg]);\n\n// Wait registrations\nawait new Promise(resolve => setTimeout(resolve, 1000));\n\n// Reorder pages (menu icons)\nlet sorter = [];\nlet data = {};\nconst pages = global.get('describe.page');\nfor (const p in pages) {\n    sorter.push({\n        'order': pages[p]['order'],\n        'page': p,\n        'data': { ...pages[p] }\n    });\n}\nsorter.sort((a, b) => a.order - b.order);\nsorter.forEach((page) => {\n    data[page['page']] = page['data'];\n});\nglobal.set('describe.page', data);\n\n// Continue boot\nreturn [msg, null];",
         "outputs": 2,
         "timeout": 0,
         "noerr": 0,
@@ -5154,7 +5154,7 @@
         "z": "4bc72a1112cb448c",
         "g": "17fbda7c7b72d170",
         "name": "data",
-        "func": "const mqtt = global.get('mqtt');\n\nif (global.get('stop') || !mqtt.enabled) {\n\n    return;\n}\n\nlet source = global.get('source'); // autoupdate\nlet parent = global.get('parent'); // autoupdate\nlet discovery = global.get('discovery'); // autoupdate\nlet entity = global.get('entity'); // autoupdate\nconst block = global.get('block'); // read\nconst template = global.get('describe.template'); // read\n\nmsg.topic = msg.topic.slice(mqtt.topic.length + 1);\nlet path = msg.topic.split('/');\nlet action = path.shift();\nmsg.uid = path.join('/');\n\nif (action === 'discovery') {\n    // discovery source\n    if (path.length === 1) {\n        // Source (re)started: its replayed values must not trigger scenes (see routine - loop)\n        global.set('sourceboot[\"' + path[0] + '\"]', Date.now());\n\n        if (typeof msg.payload === 'string' && msg.payload === '') {\n            // delete source[path[0]];\n        }\n        else if (typeof msg.payload === 'object') {\n            if (typeof source[path[0]] !== 'object') {\n                source[path[0]] = { ...template.source };\n            }\n            for (const k in template.source) {\n                if (msg.payload.hasOwnProperty(k)) {\n                    source[path[0]][k] = msg.payload[k];\n                }\n            }\n        }\n    }\n    // discovery parent\n    else if (path.length === 2) {\n        if (typeof msg.payload === 'string' && msg.payload === '') {\n            // delete parent[path[1]];\n        }\n        else if (typeof msg.payload === 'object' && (msg.payload.name || '') !== '' && typeof parent[path[1]] !== 'object') {\n            parent[path[1]] = { ...template.parent, ...{ 'id': path[1], 'name': msg.payload.name.replace('_', ' ') } };\n        }\n    }\n    // discovery entity\n    else if (path.length === 3) {\n        node.status({\n            'fill': 'blue',\n            'text': action + ': ' + msg.uid\n        });\n\n        if (typeof msg.payload === 'string' && msg.payload === '') {\n            // delete discovery[uid];\n        }\n        else if (typeof msg.payload === 'object') {\n            if (typeof discovery[msg.uid] !== 'object') {\n                discovery[msg.uid] = { ...template.discovery, 'options': {} };\n            }\n            for (const k in template.discovery) {\n                if (msg.payload.hasOwnProperty(k)) {\n                    if (k === 'options') {\n                        // options must be an object { value: label }, a list is converted\n                        let options = {};\n                        if (Array.isArray(msg.payload[k])) {\n                            msg.payload[k].forEach(v => { options[v] = v; });\n                        }\n                        else if (typeof msg.payload[k] === 'object' && msg.payload[k] !== null) {\n                            options = { ...msg.payload[k] };\n                        }\n                        discovery[msg.uid][k] = options;\n                    }\n                    else if (typeof msg.payload[k] === 'object') {\n                        discovery[msg.uid][k] = { ...msg.payload[k] };\n                    }\n                    else {\n                        discovery[msg.uid][k] = msg.payload[k];\n                    }\n                }\n            }\n            \n            // Create entity if it does not exist, or complete it from discovery\n            if (block[msg.uid] !== true) {\n                const exists = typeof entity[msg.uid] === 'object';\n                const seen = exists ? entity[msg.uid]['seen'] : Date.now();\n\n                msg = await node.linkcall('common - entity - merge', msg);\n\n                // Discovery is not a value: keep last seen time of existing entity\n                entity[msg.uid]['seen'] = seen;\n\n                if (!exists) {\n                    node.status({\n                        'fill': 'green',\n                        'text': 'new entity: ' + msg.uid\n                    });\n                }\n            }\n        }\n    }\n}\n// Source startup announcement: dknr / data / boot / <source> = 1 (startup pile being sent) then 0 (done)\n// While 1, repeated values and remote buttons of this source do not trigger scenes (see routine - loop)\nelse if (action === 'data' && path.length === 2 && path[0] === 'boot') {\n    const booting = [1, '1', true, 'true'].includes(msg.payload);\n    const now = Date.now();\n    const previous = (global.get('sourcestate') || {})[path[1]] || {};\n    // A source sends 1 several times in a few seconds when starting (Node-RED start, MQTT connected, settings):\n    // a new start when it was not starting, or when its last 1 is more than 20 s old (restarted again)\n    if (booting && (previous.boot !== 1 || now - (previous.at || 0) > 20000)) {\n        global.set('sourceboot[\"' + path[1] + '\"]', now);\n        // Starts of the last hour (list_problems: source restarting again and again)\n        const starts = ((global.get('sourcestarts') || {})[path[1]] || []).filter(t => now - t < 3600000);\n        starts.push(now);\n        global.set('sourcestarts[\"' + path[1] + '\"]', starts);\n        previous.since = now;\n    }\n    global.set('sourcestate[\"' + path[1] + '\"]', { 'boot': booting ? 1 : 0, 'at': now, 'since': booting ? (previous.since || now) : previous.since });\n    node.status({ 'fill': booting ? 'yellow' : 'green', 'text': 'source ' + path[1] + (booting ? ' starting' : ' started') });\n}\n// Rooms published by this dashboard (see common - room - mqtt): remember what the broker holds\nelse if ((action === 'room' || (action === 'data' && path[0] === 'room')) && path.length === 3) {\n    let rooms = global.get('roommqtt', 'memoryOnly');\n    if (typeof rooms !== 'object' || rooms === null) {\n        rooms = {};\n    }\n    rooms.broker = rooms.broker || {};\n    if (msg.payload === '' || msg.payload === null || typeof msg.payload === 'undefined') {\n        delete rooms.broker[msg.topic];\n    }\n    else {\n        rooms.broker[msg.topic] = true;\n    }\n    global.set('roommqtt', rooms, 'memoryOnly');\n}\nelse if (action === 'get' && path.length === 3) {\n\n    // Ignore blocked entity\n    if (block[msg.uid] === true) {\n\n        return;\n    }\n\n    // update entity\n    msg = await node.linkcall('common - entity - merge', msg);\n\n    // DKNR binary values are 1 / 0 (ON / OFF from older versions)\n    let value = msg.payload;\n    if (typeof discovery[msg.uid] === 'object' && discovery[msg.uid]['type'] === 'binary') {\n        value = [true, 1, '1', 'ON', 'on', 'On', 'true'].includes(value) ? 1 : 0;\n    }\n\n    const old_value = entity[msg.uid]['value'];\n    entity[msg.uid]['value'] = value;\n\n    /* same info in next node\n    node.status({\n        'fill': old_value !== value ? 'green' : 'yellow',\n        'text': action + ' : ' + msg.uid + ' : ' + value\n    });\n    */\n\n    // Send entity event (even if value is unchanged, see msg.repeat)\n    msg.topic = msg.uid;\n    msg.payload = value;\n    msg.repeat = entity[msg.uid]['element'] !== 'remote' && old_value === value;\n\n    delete msg.qos;\n    delete msg.retain;\n    delete msg.uid;\n\n    node.send([msg, null]);\n}\n// Command for the local dknr source (see common - dknr)\nelse if (action === 'set' && path.length === 3 && path[0] === 'dknr') {\n    msg.topic = msg.uid;\n\n    delete msg.qos;\n    delete msg.retain;\n    delete msg.uid;\n\n    node.send([null, msg]);\n}\n\nreturn;",
+        "func": "const mqtt = global.get('mqtt');\n\nif (global.get('stop') || !mqtt.enabled) {\n\n    return;\n}\n\nlet source = global.get('source'); // autoupdate\nlet parent = global.get('parent'); // autoupdate\nlet discovery = global.get('discovery'); // autoupdate\nlet entity = global.get('entity'); // autoupdate\nconst block = global.get('block'); // read\nconst template = global.get('describe.template'); // read\n\nmsg.topic = msg.topic.slice(mqtt.topic.length + 1);\nlet path = msg.topic.split('/');\nlet action = path.shift();\nmsg.uid = path.join('/');\n\nif (action === 'discovery') {\n    // discovery source\n    if (path.length === 1) {\n        // Source (re)started: its replayed values must not trigger scenes (see routine - loop)\n        global.set('sourceboot[\"' + path[0] + '\"]', Date.now());\n\n        if (typeof msg.payload === 'string' && msg.payload === '') {\n            // delete source[path[0]];\n        }\n        else if (typeof msg.payload === 'object') {\n            if (typeof source[path[0]] !== 'object') {\n                source[path[0]] = { ...template.source };\n            }\n            for (const k in template.source) {\n                if (msg.payload.hasOwnProperty(k)) {\n                    source[path[0]][k] = msg.payload[k];\n                }\n            }\n        }\n    }\n    // discovery parent\n    else if (path.length === 2) {\n        if (typeof msg.payload === 'string' && msg.payload === '') {\n            // delete parent[path[1]];\n        }\n        else if (typeof msg.payload === 'object' && (msg.payload.name || '') !== '' && typeof parent[path[1]] !== 'object') {\n            parent[path[1]] = { ...template.parent, ...{ 'id': path[1], 'name': msg.payload.name.replace('_', ' ') } };\n        }\n    }\n    // discovery entity\n    else if (path.length === 3) {\n        node.status({\n            'fill': 'blue',\n            'text': action + ': ' + msg.uid\n        });\n\n        if (typeof msg.payload === 'string' && msg.payload === '') {\n            // delete discovery[uid];\n        }\n        else if (typeof msg.payload === 'object') {\n            if (typeof discovery[msg.uid] !== 'object') {\n                discovery[msg.uid] = { ...template.discovery, 'options': {} };\n            }\n            for (const k in template.discovery) {\n                if (msg.payload.hasOwnProperty(k)) {\n                    if (k === 'options') {\n                        // options must be an object { value: label }, a list is converted\n                        let options = {};\n                        if (Array.isArray(msg.payload[k])) {\n                            msg.payload[k].forEach(v => { options[v] = v; });\n                        }\n                        else if (typeof msg.payload[k] === 'object' && msg.payload[k] !== null) {\n                            options = { ...msg.payload[k] };\n                        }\n                        discovery[msg.uid][k] = options;\n                    }\n                    else if (typeof msg.payload[k] === 'object') {\n                        discovery[msg.uid][k] = { ...msg.payload[k] };\n                    }\n                    else {\n                        discovery[msg.uid][k] = msg.payload[k];\n                    }\n                }\n            }\n\n            // Snapshot picture address (camera): absolute http(s) address only, removed when no longer announced\n            const snapshot = msg.payload.snapshot;\n            discovery[msg.uid]['snapshot'] = (typeof snapshot === 'string' && snapshot.length <= 1024 && /^https?:\\/\\/[^\\s]+$/i.test(snapshot)) ? snapshot : '';\n            \n            // Create entity if it does not exist, or complete it from discovery\n            if (block[msg.uid] !== true) {\n                const exists = typeof entity[msg.uid] === 'object';\n                const seen = exists ? entity[msg.uid]['seen'] : Date.now();\n\n                msg = await node.linkcall('common - entity - merge', msg);\n\n                // Discovery is not a value: keep last seen time of existing entity\n                entity[msg.uid]['seen'] = seen;\n\n                if (!exists) {\n                    node.status({\n                        'fill': 'green',\n                        'text': 'new entity: ' + msg.uid\n                    });\n                }\n            }\n        }\n    }\n}\n// Source startup announcement: dknr / data / boot / <source> = 1 (startup pile being sent) then 0 (done)\n// While 1, repeated values and remote buttons of this source do not trigger scenes (see routine - loop)\nelse if (action === 'data' && path.length === 2 && path[0] === 'boot') {\n    const booting = [1, '1', true, 'true'].includes(msg.payload);\n    const now = Date.now();\n    const previous = (global.get('sourcestate') || {})[path[1]] || {};\n    // A source sends 1 several times in a few seconds when starting (Node-RED start, MQTT connected, settings):\n    // a new start when it was not starting, or when its last 1 is more than 20 s old (restarted again)\n    if (booting && (previous.boot !== 1 || now - (previous.at || 0) > 20000)) {\n        global.set('sourceboot[\"' + path[1] + '\"]', now);\n        // Starts of the last hour (list_problems: source restarting again and again)\n        const starts = ((global.get('sourcestarts') || {})[path[1]] || []).filter(t => now - t < 3600000);\n        starts.push(now);\n        global.set('sourcestarts[\"' + path[1] + '\"]', starts);\n        previous.since = now;\n    }\n    global.set('sourcestate[\"' + path[1] + '\"]', { 'boot': booting ? 1 : 0, 'at': now, 'since': booting ? (previous.since || now) : previous.since });\n    node.status({ 'fill': booting ? 'yellow' : 'green', 'text': 'source ' + path[1] + (booting ? ' starting' : ' started') });\n}\n// Rooms published by this dashboard (see common - room - mqtt): remember what the broker holds\nelse if ((action === 'room' || (action === 'data' && path[0] === 'room')) && path.length === 3) {\n    let rooms = global.get('roommqtt', 'memoryOnly');\n    if (typeof rooms !== 'object' || rooms === null) {\n        rooms = {};\n    }\n    rooms.broker = rooms.broker || {};\n    if (msg.payload === '' || msg.payload === null || typeof msg.payload === 'undefined') {\n        delete rooms.broker[msg.topic];\n    }\n    else {\n        rooms.broker[msg.topic] = true;\n    }\n    global.set('roommqtt', rooms, 'memoryOnly');\n}\nelse if (action === 'get' && path.length === 3) {\n\n    // Ignore blocked entity\n    if (block[msg.uid] === true) {\n\n        return;\n    }\n\n    // update entity\n    msg = await node.linkcall('common - entity - merge', msg);\n\n    // DKNR binary values are 1 / 0 (ON / OFF from older versions)\n    let value = msg.payload;\n    if (typeof discovery[msg.uid] === 'object' && discovery[msg.uid]['type'] === 'binary') {\n        value = [true, 1, '1', 'ON', 'on', 'On', 'true'].includes(value) ? 1 : 0;\n    }\n\n    const old_value = entity[msg.uid]['value'];\n    entity[msg.uid]['value'] = value;\n\n    /* same info in next node\n    node.status({\n        'fill': old_value !== value ? 'green' : 'yellow',\n        'text': action + ' : ' + msg.uid + ' : ' + value\n    });\n    */\n\n    // Send entity event (even if value is unchanged, see msg.repeat)\n    msg.topic = msg.uid;\n    msg.payload = value;\n    msg.repeat = entity[msg.uid]['element'] !== 'remote' && old_value === value;\n\n    delete msg.qos;\n    delete msg.retain;\n    delete msg.uid;\n\n    node.send([msg, null]);\n}\n// Command for the local dknr source (see common - dknr)\nelse if (action === 'set' && path.length === 3 && path[0] === 'dknr') {\n    msg.topic = msg.uid;\n\n    delete msg.qos;\n    delete msg.retain;\n    delete msg.uid;\n\n    node.send([null, msg]);\n}\n\nreturn;",
         "outputs": 2,
         "timeout": 0,
         "noerr": 0,
@@ -10568,7 +10568,8 @@
             "fb7da4dbb76c9223",
             "217d334d78a1a033",
             "e1b27683f79ca387",
-            "72c055b58786dff1"
+            "72c055b58786dff1",
+            "c3f1a7d25e9b4f11"
         ],
         "x": 1275,
         "y": 360,
@@ -10600,7 +10601,7 @@
         "z": "560376d6bba621ec",
         "g": "b9c606401bb8c37c",
         "group": "dbf1f2065ded8405",
-        "order": 14,
+        "order": 15,
         "width": 0,
         "height": 0,
         "name": "room - energy - title",
@@ -10627,7 +10628,7 @@
         "group": "dbf1f2065ded8405",
         "name": "room - energy - table",
         "label": "",
-        "order": 15,
+        "order": 16,
         "width": "0",
         "height": "0",
         "maxrows": "0",
@@ -10776,7 +10777,7 @@
         "group": "dbf1f2065ded8405",
         "name": "room - aperture - table",
         "label": "",
-        "order": 7,
+        "order": 8,
         "width": 0,
         "height": 0,
         "maxrows": "0",
@@ -10839,7 +10840,7 @@
         "group": "dbf1f2065ded8405",
         "name": "room - switch - table",
         "label": "",
-        "order": 3,
+        "order": 4,
         "width": 0,
         "height": 0,
         "maxrows": "0",
@@ -10902,7 +10903,7 @@
         "group": "dbf1f2065ded8405",
         "name": "room - climate - table",
         "label": "",
-        "order": 13,
+        "order": 14,
         "width": 0,
         "height": 0,
         "maxrows": "0",
@@ -10963,7 +10964,7 @@
         "z": "560376d6bba621ec",
         "g": "b9c606401bb8c37c",
         "group": "dbf1f2065ded8405",
-        "order": 6,
+        "order": 7,
         "width": 0,
         "height": 0,
         "name": "room - aperture - title",
@@ -10988,7 +10989,7 @@
         "z": "560376d6bba621ec",
         "g": "b9c606401bb8c37c",
         "group": "dbf1f2065ded8405",
-        "order": 2,
+        "order": 3,
         "width": 0,
         "height": 0,
         "name": "room - switch - title",
@@ -11013,7 +11014,7 @@
         "z": "560376d6bba621ec",
         "g": "b9c606401bb8c37c",
         "group": "dbf1f2065ded8405",
-        "order": 12,
+        "order": 13,
         "width": 0,
         "height": 0,
         "name": "room - climate - title",
@@ -11508,7 +11509,7 @@
         "group": "dbf1f2065ded8405",
         "name": "room - enum  - table",
         "label": "",
-        "order": 5,
+        "order": 6,
         "width": 0,
         "height": 0,
         "maxrows": "0",
@@ -11569,7 +11570,7 @@
         "z": "560376d6bba621ec",
         "g": "b9c606401bb8c37c",
         "group": "dbf1f2065ded8405",
-        "order": 4,
+        "order": 5,
         "width": 0,
         "height": 0,
         "name": "room - enum - title",
@@ -11670,7 +11671,7 @@
         "group": "dbf1f2065ded8405",
         "name": "room - various - table",
         "label": "",
-        "order": 17,
+        "order": 18,
         "width": 0,
         "height": 0,
         "maxrows": "0",
@@ -11731,7 +11732,7 @@
         "z": "560376d6bba621ec",
         "g": "b9c606401bb8c37c",
         "group": "dbf1f2065ded8405",
-        "order": 16,
+        "order": 17,
         "width": 0,
         "height": 0,
         "name": "room - various - title",
@@ -11786,7 +11787,7 @@
         "group": "dbf1f2065ded8405",
         "name": "room - security - table",
         "label": "",
-        "order": 9,
+        "order": 10,
         "width": 0,
         "height": 0,
         "maxrows": "0",
@@ -11847,7 +11848,7 @@
         "z": "560376d6bba621ec",
         "g": "b9c606401bb8c37c",
         "group": "dbf1f2065ded8405",
-        "order": 8,
+        "order": 9,
         "width": 0,
         "height": 0,
         "name": "room - security - title",
@@ -12384,7 +12385,7 @@
         "group": "dbf1f2065ded8405",
         "name": "room - scene - table",
         "label": "",
-        "order": 19,
+        "order": 20,
         "width": 0,
         "height": 0,
         "maxrows": 0,
@@ -12480,7 +12481,7 @@
         "z": "560376d6bba621ec",
         "g": "32fd2df8e6be1ebb",
         "group": "dbf1f2065ded8405",
-        "order": 18,
+        "order": 19,
         "width": 0,
         "height": 0,
         "name": "room - scene - title",
@@ -12934,7 +12935,7 @@
         "group": "dbf1f2065ded8405",
         "name": "room - confort - table",
         "label": "",
-        "order": 21,
+        "order": 22,
         "width": 0,
         "height": 0,
         "maxrows": 0,
@@ -13904,7 +13905,7 @@
         "z": "560376d6bba621ec",
         "g": "b9c606401bb8c37c",
         "group": "dbf1f2065ded8405",
-        "order": 10,
+        "order": 11,
         "width": 0,
         "height": 0,
         "name": "room - battery - title",
@@ -13931,7 +13932,7 @@
         "group": "dbf1f2065ded8405",
         "name": "room - battery- table",
         "label": "",
-        "order": 11,
+        "order": 12,
         "width": "0",
         "height": "0",
         "maxrows": "0",
@@ -13992,7 +13993,7 @@
         "z": "560376d6bba621ec",
         "g": "4de965acdc15b7ae",
         "group": "dbf1f2065ded8405",
-        "order": 20,
+        "order": 21,
         "width": 0,
         "height": 0,
         "name": "room - confort - title",
@@ -14205,7 +14206,7 @@
         "z": "560376d6bba621ec",
         "g": "e97b49867b1f16cc",
         "name": "dictionary",
-        "func": "// Register dictionary\n\nmsg.payload = {\n    'flow': env.get('NR_FLOW_NAME'),\n    'en': {\n        'page_title': 'Rooms'\n    },\n    'fr': {\n        'page_title': 'Pièces',\n        'room_select': 'Sélectionner une pièce',\n        'opened': 'Ouvert',\n        'closed': 'Fermé',\n        'on': 'Allumé',\n        'off': 'Eteint',\n        'active': 'Actif',\n        'inactive': 'Inactif',\n        'selector': 'Sélecteur',\n        'various': 'Divers',\n        'unknown': 'Inconnu',\n        'list_title': 'Eléments',\n        'detail_title': \"Détail d'un élément\",\n        'switch': 'Interrupteurs',\n        'aperture': 'Ouvertures',\n        'climate': 'Climat',\n        'energy': 'Energie',\n        'battery': 'Batteries',\n        'security': 'Sécurité',\n        'scene_title': 'Scènes',\n        'confort_title': 'Heures de confort',\n        'confort_delete': 'Supprimer',\n        'workday': 'Jours travaillés',\n        'restday': 'Jour de repos',\n        'camera': 'Caméra',\n        'room': 'Pièce',\n        'confort': 'Heures de confort',\n        'location': 'Emplacement',\n        'map': 'Plan',\n        'history_loading': 'Chargement…',\n        'history_empty': 'Aucun historique sur les dernières 24 heures',\n        'history_now': 'Actuellement',\n        'history_min': 'Minimum',\n        'history_max': 'Maximum',\n\n        'room_title': 'Pièce',\n        'roomname': 'Nom',\n        'camera_title': 'Caméra',\n        'cameratype': 'Type',\n        'cameraip': 'IP',\n        'cameralogin': 'Utilisateur',\n        'camerapass': 'Mot de passe',\n        'cameratoken': 'Jeton',\n        'confort_start': 'Heure de début',\n        'confort_stop': 'Heure de fin',\n        'confort_workday': 'Jour travaillé',\n        'workday_title': 'Jours travaillés',\n        'workday0': 'Dimanche',\n        'workday1': 'Lundi',\n        'workday2': 'Mardi',\n        'workday3': 'Mercredi',\n        'workday4': 'Jeudi',\n        'workday5': 'Vendredi',\n        'workday6': 'Samedi',\n        'location_title': 'Emplacement',\n        'locationshort': 'Nom court',\n        'locationx': 'Coordonnée gauche',\n        'outdoor': 'Extérieur',\n        'locationy': 'Coordonnée haute',\n        'locationw': 'Largeur',\n        'locationh': 'Hauteur',\n        'map_title': 'Plan',\n        'map_upload': 'Importer un plan',\n        'map_delete': 'Supprimer le plan existant'\n    }\n};\n\nmsg = await node.linkcall('common - register - dictionary', msg);\n\nreturn;\n",
+        "func": "// Register dictionary\n\nmsg.payload = {\n    'flow': env.get('NR_FLOW_NAME'),\n    'en': {\n        'page_title': 'Rooms'\n    },\n    'fr': {\n        'page_title': 'Pièces',\n        'room_select': 'Sélectionner une pièce',\n        'opened': 'Ouvert',\n        'closed': 'Fermé',\n        'on': 'Allumé',\n        'off': 'Eteint',\n        'active': 'Actif',\n        'inactive': 'Inactif',\n        'selector': 'Sélecteur',\n        'various': 'Divers',\n        'unknown': 'Inconnu',\n        'list_title': 'Eléments',\n        'detail_title': \"Détail d'un élément\",\n        'switch': 'Interrupteurs',\n        'aperture': 'Ouvertures',\n        'climate': 'Climat',\n        'energy': 'Energie',\n        'battery': 'Batteries',\n        'security': 'Sécurité',\n        'scene_title': 'Scènes',\n        'confort_title': 'Heures de confort',\n        'confort_delete': 'Supprimer',\n        'workday': 'Jours travaillés',\n        'restday': 'Jour de repos',\n        'camera': 'Caméra',\n        'room': 'Pièce',\n        'confort': 'Heures de confort',\n        'location': 'Emplacement',\n        'map': 'Plan',\n        'history_loading': 'Chargement…',\n        'history_empty': 'Aucun historique sur les dernières 24 heures',\n        'history_now': 'Actuellement',\n        'history_min': 'Minimum',\n        'history_max': 'Maximum',\n\n        'room_title': 'Pièce',\n        'roomname': 'Nom',\n        'camera_title': 'Caméra',\n        'cameratype': 'Type',\n        'cameraip': 'IP',\n        'cameralogin': 'Utilisateur',\n        'camerapass': 'Mot de passe',\n        'cameratoken': 'Jeton',\n        'snapshot_last': 'Dernière photo à',\n        'snapshot_none': 'Photo indisponible',\n        'confort_start': 'Heure de début',\n        'confort_stop': 'Heure de fin',\n        'confort_workday': 'Jour travaillé',\n        'workday_title': 'Jours travaillés',\n        'workday0': 'Dimanche',\n        'workday1': 'Lundi',\n        'workday2': 'Mardi',\n        'workday3': 'Mercredi',\n        'workday4': 'Jeudi',\n        'workday5': 'Vendredi',\n        'workday6': 'Samedi',\n        'location_title': 'Emplacement',\n        'locationshort': 'Nom court',\n        'locationx': 'Coordonnée gauche',\n        'outdoor': 'Extérieur',\n        'locationy': 'Coordonnée haute',\n        'locationw': 'Largeur',\n        'locationh': 'Hauteur',\n        'map_title': 'Plan',\n        'map_upload': 'Importer un plan',\n        'map_delete': 'Supprimer le plan existant'\n    }\n};\n\nmsg = await node.linkcall('common - register - dictionary', msg);\n\nreturn;\n",
         "outputs": 0,
         "timeout": 0,
         "noerr": 0,
@@ -14238,6 +14239,224 @@
         "className": "",
         "x": 2300,
         "y": 1240,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "c3f1a7d25e9b4f10",
+        "type": "group",
+        "z": "560376d6bba621ec",
+        "name": "room - snapshot",
+        "style": {
+            "fill": "#6f2fa0",
+            "fill-opacity": "0.05",
+            "label": true
+        },
+        "nodes": [
+            "c3f1a7d25e9b4f11",
+            "c3f1a7d25e9b4f12",
+            "c3f1a7d25e9b4f13",
+            "c3f1a7d25e9b4f14",
+            "c3f1a7d25e9b4f15",
+            "c3f1a7d25e9b4f16",
+            "c3f1a7d25e9b4f17",
+            "c3f1a7d25e9b4f18",
+            "c3f1a7d25e9b4f19"
+        ],
+        "x": 104,
+        "y": 3220,
+        "w": 1282,
+        "h": 222
+    },
+    {
+        "id": "c3f1a7d25e9b4f11",
+        "type": "link in",
+        "z": "560376d6bba621ec",
+        "g": "c3f1a7d25e9b4f10",
+        "name": "room - snapshot",
+        "links": [
+            "b6b16c9ce4cb114d"
+        ],
+        "x": 145,
+        "y": 3260,
+        "wires": [
+            [
+                "c3f1a7d25e9b4f13"
+            ]
+        ]
+    },
+    {
+        "id": "c3f1a7d25e9b4f12",
+        "type": "ui-template",
+        "z": "560376d6bba621ec",
+        "g": "c3f1a7d25e9b4f10",
+        "group": "dbf1f2065ded8405",
+        "page": "",
+        "ui": "",
+        "name": "room - snapshot - picture",
+        "order": 2,
+        "width": "0",
+        "height": "0",
+        "head": "",
+        "format": "<template>\n  <div v-if=\"cards.length\" class=\"dknr-snapshot\">\n    <div v-for=\"card in cards\" :key=\"card.key\" class=\"dknr-snapshot-card\">\n      <div class=\"dknr-title\"><span>{{ card.name }}</span></div>\n      <img v-if=\"card.src\" :src=\"card.src\" :alt=\"card.name\" :class=\"{ 'dknr-snapshot-old': card.error }\" />\n      <div v-else class=\"dknr-snapshot-empty\"><i class=\"mdi mdi-cctv\"></i></div>\n      <div v-if=\"card.error\" class=\"dknr-snapshot-time\">{{ card.time ? last + ' ' + clock(card.time) : none }}</div>\n    </div>\n  </div>\n</template>\n\n<script>\nexport default {\n  name: 'DknrSnapshot',\n  data () {\n    return {\n      cards: [],\n      last: 'Last picture at',\n      none: 'Picture unavailable',\n      timer: null\n    }\n  },\n  mounted () {\n    this.$socket.on('msg-input:' + this.id, this.receive)\n    document.addEventListener('visibilitychange', this.visibility)\n    // Tell every 5 s that the page is shown: no picture when the browser tab is hidden or the page left\n    this.timer = setInterval(() => {\n      if (document.visibilityState === 'visible') {\n        this.send({ payload: { snapshot: 'watch' } })\n      }\n    }, 5000)\n    this.visibility()\n  },\n  unmounted () {\n    clearInterval(this.timer)\n    document.removeEventListener('visibilitychange', this.visibility)\n    this.$socket.off('msg-input:' + this.id, this.receive)\n    this.send({ payload: { snapshot: 'leave' } })\n  },\n  methods: {\n    visibility () {\n      this.send({ payload: { snapshot: document.visibilityState === 'visible' ? 'first' : 'hide' } })\n    },\n    clock (time) {\n      return new Date(time).toLocaleTimeString()\n    },\n    receive (msg) {\n      const p = msg ? msg.payload : null\n      if (!p || typeof p !== 'object') {\n        return\n      }\n      if (p.type === 'cards') {\n        this.last = p.last || this.last\n        this.none = p.none || this.none\n        const old = {}\n        this.cards.forEach(c => { old[c.key] = c })\n        this.cards = (p.cards || []).map(c => old[c.key]\n          ? { ...old[c.key], name: c.name }\n          : { key: c.key, name: c.name, src: '', error: false, time: c.time || 0 })\n        return\n      }\n      const card = this.cards.find(c => c.key === p.key)\n      if (!card) {\n        return\n      }\n      if (p.type === 'image') {\n        card.src = p.src\n        card.time = p.time\n        card.error = false\n      } else if (p.type === 'error') {\n        card.error = true\n        card.time = p.time || card.time\n      }\n    }\n  }\n}\n</script>\n\n<style>\n.dknr-snapshot {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 12px;\n  width: 100%;\n}\n.dknr-snapshot-card {\n  flex: 1 1 280px;\n  text-align: center;\n}\n.dknr-snapshot-card img {\n  display: block;\n  width: 100%;\n  border-radius: 4px;\n}\n.dknr-snapshot-old {\n  filter: grayscale(1);\n  opacity: 0.5;\n}\n.dknr-snapshot-empty {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  aspect-ratio: 16 / 9;\n  border-radius: 4px;\n  background: rgba(128, 128, 128, 0.15);\n  font-size: 3em;\n  opacity: 0.5;\n}\n.dknr-snapshot-time {\n  margin-top: 4px;\n  font-size: 0.85em;\n  opacity: 0.7;\n}\n</style>\n",
+        "storeOutMessages": false,
+        "passthru": false,
+        "resendOnRefresh": false,
+        "templateScope": "local",
+        "className": "",
+        "x": 270,
+        "y": 3320,
+        "wires": [
+            [
+                "c3f1a7d25e9b4f13"
+            ]
+        ]
+    },
+    {
+        "id": "c3f1a7d25e9b4f13",
+        "type": "function",
+        "z": "560376d6bba621ec",
+        "g": "c3f1a7d25e9b4f10",
+        "name": "watch",
+        "func": "\n// Get ui data\nmsg = await node.linkcall('common - ui - hmi', msg);\n\n// Pictures are sent to one tab only (msg._client), never to all\nif (msg.hmi.id === '' || typeof msg._client !== 'object' || msg._client === null) {\n\n    return;\n}\n\n// Memory only, no picture kept: watching tabs, fetch state by address\nlet snapshot = flow.get('snapshot', 'memoryOnly');\nif (typeof snapshot !== 'object' || snapshot === null) {\n    snapshot = { 'watch': {}, 'url': {} };\n    flow.set('snapshot', snapshot, 'memoryOnly');\n}\n\nconst id = msg.hmi.id;\nconst now = Date.now();\n\n// From the widget: first (page shown), watch (every 5 s while shown), hide (browser tab hidden), leave (page left)\n// From the room selection: a tab already watching changed of room\nlet action = 'first';\nif (typeof msg.payload === 'object' && msg.payload !== null && typeof msg.payload.snapshot === 'string') {\n    action = msg.payload.snapshot;\n}\nelse if (typeof snapshot.watch[id] !== 'object') {\n\n    return;\n}\n\nif (action === 'hide' || action === 'leave') {\n    delete snapshot.watch[id];\n\n    return;\n}\nif (action !== 'first' && action !== 'watch') {\n\n    return;\n}\n\n// Who sees the room sees its pictures\nlet allowed = typeof global.get('user[\"' + msg.hmi.session + '\"]') === 'object';\nif (allowed) {\n    msg.access = 'room.view';\n    msg = await node.linkcall('common - user - access', msg);\n    allowed = msg.allowed === true;\n}\n\nconst room = flow.get('room[\"' + id + '\"]') || '';\nconst entity = global.get('entity') || {};\nconst discovery = global.get('discovery') || {};\nconst parents = global.get('parent') || {};\n\n// Short key of an address: the browser never gets the address\nconst key = (url) => {\n    let h = 5381;\n    for (let i = 0; i < url.length; i++) {\n        h = ((h * 33) ^ url.charCodeAt(i)) >>> 0;\n    }\n\n    return 's' + h.toString(16);\n};\n\n// One card by distinct address among the visible entities of the room\nlet cards = [];\nif (allowed && typeof room === 'string' && room !== '' && room !== '-' && room !== '--') {\n    let urls = {};\n    for (const uid in entity) {\n        const e = entity[uid];\n        const url = (discovery[uid] || {})['snapshot'];\n        if (e['room'] !== room || e['hidden'] !== 0 || typeof url !== 'string' || url === '' || urls[url]) {\n            continue;\n        }\n        urls[url] = true;\n\n        // Device name (a camera has several entities), entity name if the device has none\n        let name = (parents[e['parent']] || {})['name'] || '';\n        if (name === '') {\n            name = (e['name'] || '') !== '' ? e['name'] : e['parent'];\n        }\n        cards.push({ 'url': url, 'name': String(name) });\n    }\n    cards.sort((a, b) => a.name.localeCompare(b.name));\n}\n\nfor (const c of cards) {\n    if (typeof snapshot.url[c.url] !== 'object') {\n        snapshot.url[c.url] = { 'key': key(c.url), 'busy': 0, 'start': 0, 'ok': 0 };\n    }\n}\n\nconst previous = snapshot.watch[id];\nconst sig = JSON.stringify(cards.map(c => [c.url, c.name]));\nsnapshot.watch[id] = {\n    'client': msg._client,\n    'urls': cards.map(c => c.url),\n    'seen': now,\n    'sig': sig\n};\n\n// Cards (names) to this tab\nif (action === 'first' || typeof previous !== 'object' || previous.sig !== sig) {\n    node.send([{\n        '_client': msg._client,\n        'payload': {\n            'type': 'cards',\n            'cards': cards.map(c => ({ 'key': snapshot.url[c.url]['key'], 'name': c.name, 'time': snapshot.url[c.url]['ok'] })),\n            'last': ((msg.dictionary || {}).room || {}).snapshot_last || 'Last picture at',\n            'none': ((msg.dictionary || {}).room || {}).snapshot_none || 'Picture unavailable'\n        }\n    }, null]);\n}\n\n// New pictures are fetched now, without waiting for the next round\nconst before = (typeof previous === 'object' && action !== 'first') ? previous.urls : [];\nconst wanted = cards.filter(c => !before.includes(c.url)).map(c => ({ 'snapshot_url': c.url }));\nif (wanted.length > 0) {\n    node.send([null, wanted]);\n}\n\nreturn;\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 510,
+        "y": 3260,
+        "wires": [
+            [
+                "c3f1a7d25e9b4f12"
+            ],
+            [
+                "c3f1a7d25e9b4f16"
+            ]
+        ]
+    },
+    {
+        "id": "c3f1a7d25e9b4f14",
+        "type": "inject",
+        "z": "560376d6bba621ec",
+        "g": "c3f1a7d25e9b4f10",
+        "name": "5s",
+        "props": [],
+        "repeat": "5",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "x": 150,
+        "y": 3380,
+        "wires": [
+            [
+                "c3f1a7d25e9b4f15"
+            ]
+        ]
+    },
+    {
+        "id": "c3f1a7d25e9b4f15",
+        "type": "function",
+        "z": "560376d6bba621ec",
+        "g": "c3f1a7d25e9b4f10",
+        "name": "tick",
+        "func": "\n// Every 5 s: one fetch by address watched by at least one shown tab\nconst snapshot = flow.get('snapshot', 'memoryOnly');\nif (typeof snapshot !== 'object' || snapshot === null) {\n\n    return;\n}\n\nconst now = Date.now();\nlet urls = {};\nlet tabs = 0;\nfor (const id in snapshot.watch) {\n    // A shown page says it is still there every 5 s: forget a closed or frozen tab\n    if (now - snapshot.watch[id]['seen'] > 15000) {\n        delete snapshot.watch[id];\n        continue;\n    }\n    tabs++;\n    snapshot.watch[id]['urls'].forEach(u => { urls[u] = true; });\n}\n\nconst list = Object.keys(urls);\nnode.status(list.length > 0 ? { 'fill': 'green', 'shape': 'dot', 'text': tabs + ' tab(s), ' + list.length + ' picture(s)' } : {});\n\nif (list.length > 0) {\n\n    return [list.map(u => ({ 'snapshot_url': u }))];\n}\n\nreturn;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 510,
+        "y": 3380,
+        "wires": [
+            [
+                "c3f1a7d25e9b4f16"
+            ]
+        ]
+    },
+    {
+        "id": "c3f1a7d25e9b4f16",
+        "type": "function",
+        "z": "560376d6bba621ec",
+        "g": "c3f1a7d25e9b4f10",
+        "name": "fetch",
+        "func": "\nconst snapshot = flow.get('snapshot', 'memoryOnly');\nif (typeof snapshot !== 'object' || snapshot === null || typeof msg.snapshot_url !== 'string') {\n\n    return;\n}\n\nconst url = msg.snapshot_url;\nconst state = snapshot.url[url];\nif (typeof state !== 'object') {\n\n    return;\n}\n\n// One fetch at a time by address, whatever the number of tabs (15 s at most), and not twice in a second\nconst now = Date.now();\nif ((state['busy'] && now - state['busy'] < 15000) || now - state['start'] < 1000) {\n\n    return;\n}\nstate['busy'] = now;\nstate['start'] = now;\n\n// Shared token of the sources (optional)\nconst token = String(env.get('DKNR_SNAPSHOT_TOKEN') || '').trim();\n\nreturn {\n    'url': url,\n    'snapshot_url': url,\n    'headers': token !== '' ? { 'Authorization': 'Bearer ' + token } : {},\n    'requestTimeout': 8000\n};\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 690,
+        "y": 3320,
+        "wires": [
+            [
+                "c3f1a7d25e9b4f17"
+            ]
+        ]
+    },
+    {
+        "id": "c3f1a7d25e9b4f17",
+        "type": "http request",
+        "z": "560376d6bba621ec",
+        "g": "c3f1a7d25e9b4f10",
+        "name": "room - snapshot - query",
+        "method": "GET",
+        "ret": "bin",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 900,
+        "y": 3320,
+        "wires": [
+            [
+                "c3f1a7d25e9b4f18"
+            ]
+        ]
+    },
+    {
+        "id": "c3f1a7d25e9b4f18",
+        "type": "function",
+        "z": "560376d6bba621ec",
+        "g": "c3f1a7d25e9b4f10",
+        "name": "result",
+        "func": "\nconst snapshot = flow.get('snapshot', 'memoryOnly');\nconst url = msg.snapshot_url;\nif (typeof snapshot !== 'object' || snapshot === null || typeof url !== 'string' || typeof snapshot.url[url] !== 'object') {\n\n    return;\n}\n\nconst state = snapshot.url[url];\nstate['busy'] = 0;\nconst now = Date.now();\n\n// Picture type from the header, or from the first bytes\nconst types = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];\nconst data = Buffer.isBuffer(msg.payload) ? msg.payload : null;\nlet type = String((msg.headers || {})['content-type'] || '').split(';')[0].trim().toLowerCase();\nif (!types.includes(type) && data !== null && data.length > 4) {\n    if (data[0] === 0xFF && data[1] === 0xD8) {\n        type = 'image/jpeg';\n    }\n    else if (data[0] === 0x89 && data[1] === 0x50 && data[2] === 0x4E && data[3] === 0x47) {\n        type = 'image/png';\n    }\n}\n\nlet payload;\nif (msg.statusCode === 200 && data !== null && data.length > 0 && data.length <= 3 * 1024 * 1024 && types.includes(type)) {\n    state['ok'] = now;\n    payload = {\n        'type': 'image',\n        'key': state['key'],\n        'time': now,\n        'src': 'data:' + type + ';base64,' + data.toString('base64')\n    };\n    node.status({ 'fill': 'green', 'shape': 'dot', 'text': Math.round(payload.src.length / 1024) + ' kB ' + new Date(now).toLocaleTimeString() });\n}\nelse {\n    // Unreachable source, 401, 503...: the tabs grey the last picture, no detail sent\n    payload = {\n        'type': 'error',\n        'key': state['key'],\n        'time': state['ok']\n    };\n    node.status({ 'fill': 'red', 'shape': 'ring', 'text': String(msg.statusCode || 'error') + ' ' + new Date(now).toLocaleTimeString() });\n}\n\n// Same picture to every tab showing it, each one alone\nfor (const id in snapshot.watch) {\n    const w = snapshot.watch[id];\n    if (now - w['seen'] <= 15000 && w['urls'].includes(url)) {\n        node.send({ '_client': w['client'], 'payload': payload });\n    }\n}\n\nreturn;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1110,
+        "y": 3320,
+        "wires": [
+            [
+                "c3f1a7d25e9b4f12"
+            ]
+        ]
+    },
+    {
+        "id": "c3f1a7d25e9b4f19",
+        "type": "catch",
+        "z": "560376d6bba621ec",
+        "g": "c3f1a7d25e9b4f10",
+        "name": "silence",
+        "scope": [
+            "c3f1a7d25e9b4f17"
+        ],
+        "uncaught": false,
+        "x": 900,
+        "y": 3380,
         "wires": [
             []
         ]

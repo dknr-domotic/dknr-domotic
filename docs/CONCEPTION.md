@@ -51,7 +51,7 @@ Les templates sont dans `describe.template` (nœud mémoire `c7b7c464c8142df7`) 
 
 Topic racine `dknr` par défaut :
 
-* `dknr/discovery/<source>` (titre, version, git, icône), `dknr/discovery/<source>/<parent>` (nom), `dknr/discovery/<source>/<parent>/<entité>` : `{ name, group, type: binary|number|enum|text, unit, value, options }`.
+* `dknr/discovery/<source>` (titre, version, git, icône), `dknr/discovery/<source>/<parent>` (nom), `dknr/discovery/<source>/<parent>/<entité>` : `{ name, group, type: binary|number|enum|text, unit, value, options, snapshot }`. `snapshot` (facultatif) : adresse absolue `http(s)://` d'une photo JPEG (caméra), voir Photos des caméras.
 * `dknr/get/<source>/<parent>/<entité>` : valeur. `dknr/set/<source>/<parent>/<entité>` : commande.
 * `dknr/room/<source>/<parent>/<entité>` : identifiant de la pièce de l'entité, publié par dknr-domotic seul (lecture seule pour les autres).
 * `dknr/data/<type>/<id>/<champ>` : données de référence qui ne sont pas des entités, publiées par dknr-domotic. Aujourd'hui `dknr/data/room/<id>/name` et `dknr/data/room/<id>/outdoor` (`1` / `0`).
@@ -73,6 +73,7 @@ Conventions communes à tous les dépôts dknr :
   * une discovery d'entité crée l'entité si elle n'existe pas (nouvelle entité **cachée**, `hidden: 1`) ;
   * l'unité vient du type pour `binary` (`b`), `enum`, `text` ;
   * les `options` sont **reconstruites depuis la discovery** à chaque message (liste convertie en `{ valeur: valeur }`, valeur non objet ignorée) ;
+  * `snapshot` est gardé dans `discovery` seulement si c'est une adresse `http(s)://` (1024 caractères au plus) ; absent ou invalide, il est vidé (une source qui ne l'annonce plus le retire) ;
   * une discovery de source (`dknr/discovery/<source>`) note son démarrage dans `sourceboot`.
   * démarrage d'une source (`routine - loop`) : les valeurs répétées et les télécommandes (élément `remote`) ne déclenchent pas de scène entre `dknr/data/boot/<source>` à `1` et à `0` (5 min au plus) ; une source qui n'annonce pas son démarrage est protégée 60 s après sa discovery.
 * Valeurs (`common - entity - get`) : normalisation, `msg.repeat` si la valeur n'a pas changé, historisation InfluxDB (bucket `domotic`, measurement = élément, champ = identifiant), déclenchement des scènes.
@@ -126,7 +127,7 @@ Chaque routine lit `msg.rsp`, se court-circuite (« skip by response / exclusion
 ## Pages
 
 * **Accueil** : plan (pièces, températures, humidité), météo OpenWeatherMap, calendrier.
-* **Pièces** : plan, entités par usage avec pilotage et historique (InfluxDB), caméras, heures de confort, jours travaillés.
+* **Pièces** : plan, entités par usage avec pilotage et historique (InfluxDB), caméras (ancienne caméra réglée à la main par pièce, et photos annoncées par les sources, voir plus bas), heures de confort, jours travaillés.
 * **Energie** : carte des flux (réseau, solaire, batterie, maison, lumières = somme des puissances visibles des parents ayant une lumière ou un spot visible), graphiques puissance / énergie / batterie aux couleurs fixes, résumé.
 * **Scènes** : édition, déclencheurs (formulaire adapté à l'unité : liste pour les enums avec options, texte sinon), minuteurs, événements, détail et débogage.
 * **Entités**, **Calendrier**, **Configuration** (MQTT, nouvel utilisateur, liste des utilisateurs, pièces, export / import sélectif, remise à zéro du quotidien, état de la maison), **Authentification** (utilisateurs avec niveau et langue).
@@ -168,6 +169,20 @@ Chaque routine lit `msg.rsp`, se court-circuite (« skip by response / exclusion
 * Configuration : les entrées du menu correspondent à des clés (`various` s'ouvre avec `config.various` ou `config.daily` ; un `parent` n'y voit que la remise à zéro du quotidien). La table de correspondance est dans les nœuds data du menu et de la sélection, à garder identiques.
 * État de la maison (Configuration, `config.status`, admin) : dialogue `ui - dialog - config - status`, construit seulement à son ouverture (4e sortie de la sélection du menu), trois `ui-table` aux mêmes colonnes (`icon` html, `label`, `detail`, `value`) précédés d'un titre, remplis l'un après l'autre (« Chargement… » d'abord). **À vérifier** : outil `list_problems` (alertes, piles faibles, entités muettes avec leur durée, scènes en erreur). **Résumé du jour** : comme le résumé Telegram (min / max des sondes extérieures de la page Energie dans InfluxDB, prévision du lendemain, énergie du jour de `common - energy - day`, autosuffisance). **Services** : MQTT (hôte, port, topic, jamais le mot de passe), sources (`list_sources` : appareils, entités, muettes, démarrage annoncé), miroir Home Assistant (dernier passage), Telegram (comptes liés, heure du résumé), nombre de clés MCP. Textes : dictionnaire `config` (`status_*`) et libellés de `telegram`.
 * Lien d'export : jeton aléatoire de 64 caractères (`crypto`), à usage unique, valable 5 minutes.
+
+
+## Photos des caméras
+
+Groupe `room - snapshot` de l'onglet `room` : photo rafraîchie des caméras, générique pour toute source qui annonce `snapshot` dans la discovery d'une entité. Pas de vidéo, pas d'image dans MQTT, aucun module npm, aucune route HTTP.
+
+* **Carte** : `ui-template` `room - snapshot - picture` dans `ui - group - room - detail`, juste après l'ancienne caméra (ordre 2). Une carte par adresse distincte parmi les entités visibles (`hidden` à 0) de la pièce, nom de l'appareil (`parent`), à défaut celui de l'entité ; triées par nom.
+* **Récupération côté serveur** : le navigateur ne reçoit jamais l'adresse (clé courte calculée à partir de l'adresse). Node-RED la lit avec un nœud `http request` (`Authorization: Bearer DKNR_SNAPSHOT_TOKEN` si la variable n'est pas vide, délai 8 s) et envoie l'image en `data:image/...;base64` par le tableau de bord, à chaque onglet séparément (`msg._client`, jamais à tous ; `storeOutMessages` coupé : rien n'est gardé ni rejoué). Types acceptés : JPEG, PNG, WebP, GIF (en-tête ou premiers octets), 3 Mo au plus.
+* **Qui regarde** : le widget envoie `first` à l'affichage et quand l'onglet redevient visible, `watch` toutes les 5 s tant que l'onglet est visible, `hide` quand il est caché, `leave` quand la page est quittée. Un onglet sans nouvelles depuis 15 s est oublié. Le choix d'une autre pièce (lien `room - select`) met à jour les cartes d'un onglet qui regarde déjà. Fonction `watch` : session ouverte et `room.view` vérifiés à chaque message, cartes renvoyées quand elles changent.
+* **Rafraîchissement** : inject 5 s → `tick` : une demande par adresse regardée par au moins un onglet ; `fetch` n'en lance qu'une à la fois par adresse (verrou de 15 s au plus) et pas deux dans la même seconde ; le résultat part à tous les onglets qui la regardent. Une nouvelle carte est demandée tout de suite.
+* **Erreur** (source injoignable, 401, 503, pas une image) : `{ type: 'error', time }` avec l'heure de la dernière photo réussie ; le navigateur garde la dernière image en grisé avec « Dernière photo à … », ou « Photo indisponible ». Le statut du nœud `result` donne le code et l'heure (éditeur seulement). Le catch `silence` évite une erreur dans les logs toutes les 5 s quand une source est arrêtée.
+* **Mémoire** : contexte flow `snapshot` (stockage `memoryOnly`) : `watch` (onglet → client, adresses, dernière nouvelle) et `url` (adresse → clé, demande en cours, heure de la dernière photo réussie). Aucune image gardée.
+* **Accès** : `room.view` (visitor), aucune action.
+* Dictionnaire `room` : `snapshot_last`, `snapshot_none`.
 
 
 ## Serveur MCP

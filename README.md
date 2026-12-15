@@ -17,7 +17,7 @@ La documentation détaillée est sur [dknr-domotic.github.io](https://dknr-domot
 
 - **Toutes les sources DKNR** : chaque source se déclare par la discovery DKNR, ses appareils (parents) et ses entités sont créés automatiquement à la première publication.
 - **Accueil** : plan de la maison avec la température et l'humidité de chaque pièce, météo (OpenWeatherMap) et prochains événements du calendrier.
-- **Pièces** : entités de chaque pièce classées par usage (lumières, volets, ouvertures, températures...), pilotage direct, historique de chaque valeur et caméras.
+- **Pièces** : entités de chaque pièce classées par usage (lumières, volets, ouvertures, températures...), pilotage direct, historique de chaque valeur et caméras (photo rafraîchie des caméras annoncées par les sources, voir plus bas).
 - **Energie** : carte des flux (réseau, solaire, batterie, maison, lumières), graphiques de puissance, d'énergie et de batterie, tarif en cours.
 - **Scènes** : automatismes déclenchés par les entités (voir plus bas), avec le détail du dernier passage de chaque scène pour comprendre ce qu'elle a fait ou pourquoi elle s'est arrêtée.
 - **Calendrier** : anniversaires et événements, affichés sur l'accueil.
@@ -56,6 +56,7 @@ Le fichier docker-compose.yaml à la racine du dépôt lance **InfluxDB** et **D
 * **DKNR_HA_TOKEN** (facultatif) : jeton d'accès longue durée de Home Assistant. Sans lui, le miroir Home Assistant est désactivé.
 * **DKNR_STATUS_URL** (facultatif) : adresse (https) où envoyer toutes les 30 minutes la liste des choses à vérifier. Sans elle, rien n'est envoyé.
 * **DKNR_STATUS_TOKEN** (facultatif) : jeton envoyé avec (`Authorization: Bearer`). Sans lui, rien n'est envoyé.
+* **DKNR_SNAPSHOT_TOKEN** (facultatif) : jeton envoyé (`Authorization: Bearer`) pour lire les photos des caméras annoncées par les sources (voir **Photos des caméras**). Le même que celui de la source (ex. dknr-unifi). Vide : photos demandées sans jeton.
 
 Le mot de passe du compte `admin` du tableau de bord ne se change pas dans l'interface : il est appliqué à chaque démarrage depuis ces variables. Pour le changer, modifiez la variable et redémarrez le conteneur.
 
@@ -108,7 +109,7 @@ Les modes de la source `dknr` (ex : `dknr/sensor/nycthemer` pour le jour / la nu
 
 Avec le topic `dknr` par défaut :
 
-* `dknr/discovery/<source>`, `dknr/discovery/<source>/<parent>`, `dknr/discovery/<source>/<parent>/<entité>` : description des sources, appareils et entités, lue pour créer les entités.
+* `dknr/discovery/<source>`, `dknr/discovery/<source>/<parent>`, `dknr/discovery/<source>/<parent>/<entité>` : description des sources, appareils et entités, lue pour créer les entités (avec `snapshot`, adresse d'une photo, pour les caméras).
 * `dknr/get/<source>/<parent>/<entité>` : valeurs lues. Les états binaires valent `1` ou `0`, les listes utilisent la clé de l'option.
 * `dknr/set/<source>/<parent>/<entité>` : commandes envoyées par les pièces et les scènes.
 * `dknr/room/<source>/<parent>/<entité>` : pièce de chaque entité (identifiant), publiée en retenu pour les autres projets DKNR.
@@ -116,6 +117,21 @@ Avec le topic `dknr` par défaut :
 * `dknr/data/boot/<source>` : publié par chaque source à son démarrage, `1` pendant qu'elle envoie sa pile de démarrage (toutes ses valeurs), puis `0`. Entre les deux, les valeurs répétées et les télécommandes de cette source ne déclenchent pas de scène (5 min au plus). Une source qui ne l'annonce pas est protégée 60 s après sa discovery.
 
 DKNR Domotic est lui-même la source `dknr` : ses modes et capteurs internes sont publiés et pilotés par les mêmes topics (ex : `dknr/set/dknr/command/light` avec `auto`, `high`, `low` ou `manual`).
+
+
+## Photos des caméras
+
+Une source peut annoncer une photo pour une entité : champ `snapshot` (adresse absolue `http://` ou `https://` d'une image JPEG) dans sa discovery `dknr/discovery/<source>/<parent>/<entité>`. dknr-unifi le fait pour chaque entité d'une caméra. Aucune image ne passe par MQTT.
+
+Dans la page d'une pièce, une carte par adresse distincte apparaît en tête dès qu'une entité visible de la pièce en a une, avec le nom de l'appareil (plusieurs entités d'une même caméra ne donnent qu'une carte) :
+
+* la photo est rafraîchie toutes les 5 secondes, seulement tant que la page de la pièce est ouverte et visible (rien quand l'onglet est caché ou la page quittée) ;
+* c'est DKNR Domotic qui va chercher la photo (avec **DKNR_SNAPSHOT_TOKEN** s'il est réglé) et l'envoie par le tableau de bord, jamais le navigateur directement : la session et les niveaux s'appliquent, aucune adresse de la source n'est donnée au navigateur ;
+* une seule demande par photo à la fois, quel que soit le nombre d'écrans ouverts dessus ;
+* si la source ne répond pas ou refuse (401, 503...), la dernière photo reste affichée en grisé avec son heure ;
+* qui voit la pièce voit ses photos (visiteur compris) ; il n'y a ni vidéo ni action.
+
+Les photos ne sont gardées nulle part (ni fichier, ni contexte persistant).
 
 
 ## Assistant (MCP)

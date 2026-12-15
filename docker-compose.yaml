@@ -11,6 +11,7 @@
 # - DKNR_HA_TOKEN (Home Assistant long-lived access token, mirror disabled if empty)
 # - DKNR_STATUS_URL (address where the house check list is sent every 30 minutes, disabled if empty)
 # - DKNR_STATUS_TOKEN (Bearer token for DKNR_STATUS_URL, disabled if empty)
+# - DKNR_SNAPSHOT_TOKEN (Bearer token sent to read camera snapshots announced by sources, e.g. dknr-unifi; none if empty)
 #
 name: DKNRDomotic
 
@@ -72,6 +73,7 @@ services:
       DKNR_HA_TOKEN: ${DKNR_HA_TOKEN:-}
       DKNR_STATUS_URL: ${DKNR_STATUS_URL:-}
       DKNR_STATUS_TOKEN: ${DKNR_STATUS_TOKEN:-}
+      DKNR_SNAPSHOT_TOKEN: ${DKNR_SNAPSHOT_TOKEN:-}
     ports:
       - 1880:1880
     networks:
