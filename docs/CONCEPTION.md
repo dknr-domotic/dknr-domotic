@@ -160,7 +160,7 @@ Chaque routine lit `msg.rsp`, se court-circuite (« skip by response / exclusion
 | home | `view`, `room` → visitor |
 | energy | `view` → visitor ; `entity` → admin |
 | calendar | `view` → visitor ; `add`, `delete` → parent |
-| room | `view` → visitor ; `command` → kid ; `scene`, `confort`, `workday` → parent ; `room`, `camera`, `location`, `map` → admin |
+| room | `view` → visitor ; `command`, `live` → kid ; `scene`, `confort`, `workday` → parent ; `room`, `camera`, `location`, `map` → admin |
 | scene | `view`, `edit`, `enable`, `delete`, `trigger`, `timer` → parent |
 | entity | `view`, `edit`, `forget` → admin |
 | config | `view`, `daily`, `users` → parent ; `mqtt`, `various`, `backup`, `user`, `room`, `status` → admin |
@@ -183,6 +183,19 @@ Groupe `room - snapshot` de l'onglet `room` : photo rafraîchie des caméras, g�
 * **Mémoire** : contexte flow `snapshot` (stockage `memoryOnly`) : `watch` (onglet → client, adresses, dernière nouvelle) et `url` (adresse → clé, demande en cours, heure de la dernière photo réussie). Aucune image gardée.
 * **Accès** : `room.view` (visitor), aucune action.
 * Dictionnaire `room` : `snapshot_last`, `snapshot_none`.
+
+
+## Direct d'une caméra (go2rtc)
+
+Type `go2rtc` de la caméra d'une pièce (`room.camera[<pièce>]`, à côté de `reolinksnap`) : le direct est servi par [go2rtc](https://github.com/AlexxIT/go2rtc), conteneur à part (WebRTC, MSE à défaut, aucun réencodage). DKNR Domotic n'affiche que sa page `stream.html` dans un `iframe`, à la demande. Pas de proxy du flux par Node-RED, aucun module npm, aucune route HTTP.
+
+* **Réglage** (menu Caméra de la pièce, `room.camera`, admin) : `type` `go2rtc` (« Direct go2rtc »), `ip` = adresse de go2rtc `http(s)://hôte[:port]` (un chemin est admis, sans `?` ni `#`), `token` = nom du flux ; `login` et `pass` ne servent pas. À l'enregistrement (`data` du formulaire) : espaces et `/` finaux retirés, `ip` doit commencer par `http://` ou `https://` sans espace, guillemet, `<`, `>`, `?`, `#` ni `\`, `token` en lettres, chiffres, `_` et `-` ; sinon notice `camera_go2rtc_invalid` et rien n'est enregistré. Les libellés `ip` / `token` deviennent « Adresse go2rtc » / « Nom du flux » quand le type enregistré est `go2rtc` ; une ligne d'aide (`room - camera - help`, 3e sortie du nœud data du formulaire) est toujours affichée sous le formulaire.
+* **Carte** : `ui-template` `room - live - player` (groupe `room - live`) dans `ui - group - room - detail`, ordre 1 comme l'ancienne caméra (`room - camera - picture`), placé juste après elle. Bouton « Voir le direct » / « Fermer » ; l'`iframe` (16:9, largeur de la carte, `allow="autoplay; fullscreen"`, `referrerpolicy="no-referrer"`) n'existe qu'après le clic.
+* **Échanges** : le widget envoie `{ live: 'state' }` à l'affichage et quand l'onglet redevient visible, `{ live: 'open' }` au clic. Le choix d'une pièce (lien `room - select`) et l'enregistrement de la caméra (lien `room - camera`) envoient aussi un `state`. La fonction `live` vérifie `room.live` puis construit l'adresse `<ip>/stream.html?src=<token>&mode=webrtc,mse` **à partir de la configuration de la pièce seulement** (rien ne vient du navigateur, le format est revérifié) et répond au seul onglet demandeur (`msg._client`, `storeOutMessages` et `resendOnRefresh` coupés) : `{ type: 'state', show, open, close }` (bouton affiché ou non, ferme le direct) ou `{ type: 'open', src }`.
+* **Arrêt** : Fermer, onglet caché (`visibilitychange`), page quittée (`unmounted`), changement de pièce ou carte plus affichée (contrôle toutes les 2 s) retirent l'`iframe`, ce qui coupe le flux. Aucun état côté serveur.
+* **Accès** : `room.live` (kid) pour voir le bouton et le direct ; `room.camera` (admin) reste le réglage seul (entrée du menu, formulaire, enregistrement). La photo `reolinksnap` n'a pas de contrôle de niveau propre (qui voit la pièce la voit), inchangé.
+* **Sécurité** : le navigateur charge go2rtc directement ; les niveaux de DKNR Domotic décident seulement qui voit le bouton. go2rtc doit être derrière un proxy HTTPS joignable seulement depuis le réseau local ou le VPN (et en HTTPS si le tableau de bord l'est, sinon l'iframe est bloquée en contenu mixte).
+* Dictionnaire `room` : `camera_go2rtc`, `cameraip_go2rtc`, `cameratoken_go2rtc`, `camera_help`, `camera_go2rtc_invalid`, `live_open`, `live_close`.
 
 
 ## Serveur MCP

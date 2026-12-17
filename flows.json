@@ -915,7 +915,8 @@
             "d71fdd320cca635a",
             "fb3a827dbeb230ad",
             "f76fa0516e4b40c0",
-            "876d23fe9f84bee1"
+            "876d23fe9f84bee1",
+            "d3fc36adf36e07e9"
         ],
         "x": 94,
         "y": 2279,
@@ -10569,7 +10570,8 @@
             "217d334d78a1a033",
             "e1b27683f79ca387",
             "72c055b58786dff1",
-            "c3f1a7d25e9b4f11"
+            "c3f1a7d25e9b4f11",
+            "adfb7b367617a27e"
         ],
         "x": 1275,
         "y": 360,
@@ -12058,6 +12060,33 @@
         ]
     },
     {
+        "id": "00b9066bce30fe7a",
+        "type": "ui-template",
+        "z": "560376d6bba621ec",
+        "g": "b641b98a0b1c676f",
+        "group": "dbf1f2065ded8405",
+        "page": "",
+        "ui": "",
+        "name": "room - live - player",
+        "order": 1,
+        "width": "0",
+        "height": "0",
+        "head": "",
+        "format": "<template>\n  <div v-if=\"show\" class=\"dknr-live\">\n    <v-btn block variant=\"tonal\" prepend-icon=\"mdi-cctv\" @click=\"toggle\">{{ src ? close : open }}</v-btn>\n    <div v-if=\"src\" class=\"dknr-live-frame\">\n      <iframe :src=\"src\" allow=\"autoplay; fullscreen\" allowfullscreen referrerpolicy=\"no-referrer\"></iframe>\n    </div>\n  </div>\n</template>\n\n<script>\nexport default {\n  name: 'DknrLive',\n  data () {\n    return {\n      show: false,\n      src: '',\n      open: 'Watch live',\n      close: 'Close',\n      timer: null\n    }\n  },\n  mounted () {\n    this.$socket.on('msg-input:' + this.id, this.receive)\n    document.addEventListener('visibilitychange', this.visibility)\n    // Nothing loaded before a click; the live view stops when the page is hidden, left or the card not displayed\n    this.timer = setInterval(() => {\n      if (this.src && (document.visibilityState !== 'visible' || !this.$el || this.$el.offsetParent === null)) {\n        this.stop()\n      }\n    }, 2000)\n    this.send({ payload: { live: 'state' } })\n  },\n  unmounted () {\n    clearInterval(this.timer)\n    document.removeEventListener('visibilitychange', this.visibility)\n    this.$socket.off('msg-input:' + this.id, this.receive)\n    this.stop()\n  },\n  methods: {\n    stop () {\n      this.src = ''\n    },\n    toggle () {\n      if (this.src) {\n        this.stop()\n      } else {\n        this.send({ payload: { live: 'open' } })\n      }\n    },\n    visibility () {\n      if (document.visibilityState === 'visible') {\n        this.send({ payload: { live: 'state' } })\n      } else {\n        this.stop()\n      }\n    },\n    receive (msg) {\n      const p = msg ? msg.payload : null\n      if (!p || typeof p !== 'object') {\n        return\n      }\n      if (p.type === 'state') {\n        this.stop()\n        this.show = p.show === true\n        this.open = p.open || this.open\n        this.close = p.close || this.close\n      } else if (p.type === 'open' && this.show && document.visibilityState === 'visible' &&\n        typeof p.src === 'string' && /^https?:\\/\\//.test(p.src)) {\n        this.src = p.src\n      }\n    }\n  }\n}\n</script>\n\n<style>\n.dknr-live {\n  width: 100%;\n}\n.dknr-live-frame {\n  margin-top: 8px;\n  width: 100%;\n  aspect-ratio: 16 / 9;\n}\n.dknr-live-frame iframe {\n  display: block;\n  width: 100%;\n  height: 100%;\n  border: 0;\n  border-radius: 4px;\n}\n</style>\n",
+        "storeOutMessages": false,
+        "passthru": false,
+        "resendOnRefresh": false,
+        "templateScope": "local",
+        "className": "",
+        "x": 290,
+        "y": 3580,
+        "wires": [
+            [
+                "2bfb3f3e9c340ac2"
+            ]
+        ]
+    },
+    {
         "id": "9ac9f8f234c6e57e",
         "type": "function",
         "z": "560376d6bba621ec",
@@ -13244,8 +13273,8 @@
         "z": "560376d6bba621ec",
         "g": "05ee7cc55127486b",
         "name": "data",
-        "func": "\n// Check user access\nmsg.access = 'room.camera';\nmsg = await node.linkcall('common - user - access', msg);\nif (!msg.allowed) {\n\n    return;\n}\n\n// Check display\nmsg = await node.linkcall('common - ui - enable', msg);\n\nlet room = flow.get('room[\"' + msg.hmi.id + '\"]') || '';\nif (room === '') {\n\n    return;\n}\n\n// title\nmsg.payload = msg.dictionary.room.camera_title || 'Camera';\nmsg.ui_update = {\n    'label': ''\n}\n\nnode.send([msg, null]);\n\n// table\nconst camera = { ...(global.get('room.camera[\"' + room + '\"]') || {}) };\nmsg.payload = {\n    'ip': '',\n    'login': '',\n    'pass': '',\n    'token': '',\n    'type': 'reolinksnap'\n};\nmsg.payload = Object.assign(msg.payload, camera); // protect\n\nmsg.ui_update = {\n    'label': '',\n    'options': [\n        {\n            \"type\": \"text\",\n            \"label\": msg.dictionary.room.cameraip || 'IP',\n            \"key\": \"ip\",\n            \"required\": false\n        },\n        {\n            \"type\": \"text\",\n            \"label\": msg.dictionary.room.cameralogin || 'User',\n            \"key\": \"login\",\n            \"required\": false\n        },\n        {\n            \"type\": \"password\",\n            \"label\": msg.dictionary.room.camerapass || 'password',\n            \"key\": \"pass\",\n            \"required\": false\n        },\n        {\n            \"type\": \"text\",\n            \"label\": msg.dictionary.room.cameratoken || 'Token',\n            \"key\": \"token\",\n            \"required\": false\n        },\n        {\n            \"type\": \"dropdown\",\n            \"label\": msg.dictionary.room.cameratype || 'Type',\n            \"key\": \"type\",\n            \"required\": false\n        },\n    ],\n    'dropdownOptions': [\n        {\n            'label': 'Reolink snapshot',\n            'value': 'reolinksnap',\n            'dropdown': 'type'\n        }\n    ]\n}\n\nreturn [null, msg];",
-        "outputs": 2,
+        "func": "\n// Check user access\nmsg.access = 'room.camera';\nmsg = await node.linkcall('common - user - access', msg);\nif (!msg.allowed) {\n\n    return;\n}\n\n// Check display\nmsg = await node.linkcall('common - ui - enable', msg);\n\nlet room = flow.get('room[\"' + msg.hmi.id + '\"]') || '';\nif (room === '') {\n\n    return;\n}\n\n// title\nmsg.payload = msg.dictionary.room.camera_title || 'Camera';\nmsg.ui_update = {\n    'label': ''\n}\n\nnode.send([msg, null, null]);\n\n// table\nconst camera = { ...(global.get('room.camera[\"' + room + '\"]') || {}) };\nmsg.payload = {\n    'ip': '',\n    'login': '',\n    'pass': '',\n    'token': '',\n    'type': 'reolinksnap'\n};\nmsg.payload = Object.assign(msg.payload, camera); // protect\n\n// go2rtc live: ip = go2rtc address, token = stream name\nconst go2rtc = msg.payload.type === 'go2rtc';\n\nmsg.ui_update = {\n    'label': '',\n    'options': [\n        {\n            \"type\": \"text\",\n            \"label\": go2rtc ? (msg.dictionary.room.cameraip_go2rtc || 'go2rtc address') : (msg.dictionary.room.cameraip || 'IP'),\n            \"key\": \"ip\",\n            \"required\": false\n        },\n        {\n            \"type\": \"text\",\n            \"label\": msg.dictionary.room.cameralogin || 'User',\n            \"key\": \"login\",\n            \"required\": false\n        },\n        {\n            \"type\": \"password\",\n            \"label\": msg.dictionary.room.camerapass || 'password',\n            \"key\": \"pass\",\n            \"required\": false\n        },\n        {\n            \"type\": \"text\",\n            \"label\": go2rtc ? (msg.dictionary.room.cameratoken_go2rtc || 'Stream name') : (msg.dictionary.room.cameratoken || 'Token'),\n            \"key\": \"token\",\n            \"required\": false\n        },\n        {\n            \"type\": \"dropdown\",\n            \"label\": msg.dictionary.room.cameratype || 'Type',\n            \"key\": \"type\",\n            \"required\": false\n        },\n    ],\n    'dropdownOptions': [\n        {\n            'label': 'Reolink snapshot',\n            'value': 'reolinksnap',\n            'dropdown': 'type'\n        },\n        {\n            'label': msg.dictionary.room.camera_go2rtc || 'go2rtc live',\n            'value': 'go2rtc',\n            'dropdown': 'type'\n        }\n    ]\n}\n\nnode.send([null, msg, null]);\n\n// help\nreturn [null, null, {\n    '_client': msg._client,\n    'payload': msg.dictionary.room.camera_help || 'go2rtc live: IP = go2rtc address http(s)://host[:port], Token = stream name, user and password unused.'\n}];\n",
+        "outputs": 3,
         "timeout": 0,
         "noerr": 0,
         "initialize": "",
@@ -13259,6 +13288,9 @@
             ],
             [
                 "43a55604bf271bf9"
+            ],
+            [
+                "d3fc36adf36e07e9"
             ]
         ]
     },
@@ -13284,6 +13316,30 @@
         "value": "payload",
         "valueType": "msg",
         "x": 540,
+        "y": 2500,
+        "wires": []
+    },
+    {
+        "id": "d3fc36adf36e07e9",
+        "type": "ui-text",
+        "z": "560376d6bba621ec",
+        "g": "05ee7cc55127486b",
+        "group": "66ecfb5a7c000d61",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "name": "room - camera - help",
+        "label": "",
+        "layout": "row-left",
+        "style": false,
+        "font": "",
+        "fontSize": 14,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 750,
         "y": 2500,
         "wires": []
     },
@@ -13366,7 +13422,7 @@
         "z": "560376d6bba621ec",
         "g": "05ee7cc55127486b",
         "name": "data",
-        "func": "\n// Get ui data\nmsg = await node.linkcall('common - ui - hmi', msg);\n\n// Check user access\nmsg.access = 'room.camera';\nmsg.access_notice = true;\nmsg = await node.linkcall('common - user - access', msg);\nif (!msg.allowed) {\n\n    return;\n}\n\nlet room = flow.get('room[\"' + msg.hmi.id + '\"]') || '';\nif (room === '') {\n\n    return;\n}\n\nconst camera = { ...(global.get('room.camera') || { }) };\nif (typeof camera[room] !== 'object') {\n    camera[room] = { };\n}\n\ncamera[room] = msg.payload;\nglobal.set('room.camera', camera);\n\nreturn msg;",
+        "func": "\n// Get ui data\nmsg = await node.linkcall('common - ui - hmi', msg);\n\n// Check user access\nmsg.access = 'room.camera';\nmsg.access_notice = true;\nmsg = await node.linkcall('common - user - access', msg);\nif (!msg.allowed) {\n\n    return;\n}\n\nlet room = flow.get('room[\"' + msg.hmi.id + '\"]') || '';\nif (room === '') {\n\n    return;\n}\n\n// go2rtc live: ip = go2rtc address http(s)://host[:port], token = stream name (login and pass unused)\nif (typeof msg.payload === 'object' && msg.payload !== null && msg.payload.type === 'go2rtc') {\n    msg.payload.ip = String(msg.payload.ip || '').trim().replace(/\\/+$/, '');\n    msg.payload.token = String(msg.payload.token || '').trim();\n    if (!/^https?:\\/\\/[^\\s\"'<>?#\\\\\\/]+(\\/[^\\s\"'<>?#\\\\]*)?$/.test(msg.payload.ip) ||\n        !/^[A-Za-z0-9_-]+$/.test(msg.payload.token)\n    ) {\n        msg.notice = (msg.dictionary.room || {}).camera_go2rtc_invalid || 'go2rtc: address http(s)://host[:port], stream name with letters, digits, _ and - only';\n        msg = await node.linkcall('common - ui - notice', msg);\n        delete msg.notice;\n\n        return;\n    }\n}\n\nconst camera = { ...(global.get('room.camera') || { }) };\nif (typeof camera[room] !== 'object') {\n    camera[room] = { };\n}\n\ncamera[room] = msg.payload;\nglobal.set('room.camera', camera);\n\nreturn msg;\n",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -13391,7 +13447,8 @@
         "links": [
             "217d334d78a1a033",
             "e1b27683f79ca387",
-            "fb7da4dbb76c9223"
+            "fb7da4dbb76c9223",
+            "adfb7b367617a27e"
         ],
         "x": 1375,
         "y": 2440,
@@ -14189,7 +14246,7 @@
         "z": "560376d6bba621ec",
         "g": "e97b49867b1f16cc",
         "name": "page",
-        "func": "// Register page\n\nmsg.payload = {\n    'order': 3,\n    'flow': env.get('NR_FLOW_NAME'),\n    'name': 'ui - page - room',\n    'id': 'be3da16eb83104f6',\n    'icon': 'card-text',\n    // Minimal user level by action: '' (not connected), visitor, kid, parent, admin\n    'access': {\n        'view':     'visitor', // see the page, rooms, entities details and history\n        'command':  'kid', // command an entity\n        'scene':    'parent', // enable / disable a room scene\n        'room':     'admin', // rename the room\n        'camera':   'admin', // room camera\n        'confort':  'parent', // room confort hours\n        'workday':  'parent', // room workdays\n        'location': 'admin', // room location on map\n        'map':      'admin' // house map\n    }\n};\n\nmsg = await node.linkcall('common - register - page', msg);\n\nreturn;\n",
+        "func": "// Register page\n\nmsg.payload = {\n    'order': 3,\n    'flow': env.get('NR_FLOW_NAME'),\n    'name': 'ui - page - room',\n    'id': 'be3da16eb83104f6',\n    'icon': 'card-text',\n    // Minimal user level by action: '' (not connected), visitor, kid, parent, admin\n    'access': {\n        'view':     'visitor', // see the page, rooms, entities details and history\n        'command':  'kid', // command an entity\n        'scene':    'parent', // enable / disable a room scene\n        'room':     'admin', // rename the room\n        'camera':   'admin', // room camera settings (type, address, login...)\n        'live':     'kid', // watch the live view of the room camera (go2rtc)\n        'confort':  'parent', // room confort hours\n        'workday':  'parent', // room workdays\n        'location': 'admin', // room location on map\n        'map':      'admin' // house map\n    }\n};\n\nmsg = await node.linkcall('common - register - page', msg);\n\nreturn;\n",
         "outputs": 0,
         "timeout": 0,
         "noerr": 0,
@@ -14206,7 +14263,7 @@
         "z": "560376d6bba621ec",
         "g": "e97b49867b1f16cc",
         "name": "dictionary",
-        "func": "// Register dictionary\n\nmsg.payload = {\n    'flow': env.get('NR_FLOW_NAME'),\n    'en': {\n        'page_title': 'Rooms'\n    },\n    'fr': {\n        'page_title': 'Pièces',\n        'room_select': 'Sélectionner une pièce',\n        'opened': 'Ouvert',\n        'closed': 'Fermé',\n        'on': 'Allumé',\n        'off': 'Eteint',\n        'active': 'Actif',\n        'inactive': 'Inactif',\n        'selector': 'Sélecteur',\n        'various': 'Divers',\n        'unknown': 'Inconnu',\n        'list_title': 'Eléments',\n        'detail_title': \"Détail d'un élément\",\n        'switch': 'Interrupteurs',\n        'aperture': 'Ouvertures',\n        'climate': 'Climat',\n        'energy': 'Energie',\n        'battery': 'Batteries',\n        'security': 'Sécurité',\n        'scene_title': 'Scènes',\n        'confort_title': 'Heures de confort',\n        'confort_delete': 'Supprimer',\n        'workday': 'Jours travaillés',\n        'restday': 'Jour de repos',\n        'camera': 'Caméra',\n        'room': 'Pièce',\n        'confort': 'Heures de confort',\n        'location': 'Emplacement',\n        'map': 'Plan',\n        'history_loading': 'Chargement…',\n        'history_empty': 'Aucun historique sur les dernières 24 heures',\n        'history_now': 'Actuellement',\n        'history_min': 'Minimum',\n        'history_max': 'Maximum',\n\n        'room_title': 'Pièce',\n        'roomname': 'Nom',\n        'camera_title': 'Caméra',\n        'cameratype': 'Type',\n        'cameraip': 'IP',\n        'cameralogin': 'Utilisateur',\n        'camerapass': 'Mot de passe',\n        'cameratoken': 'Jeton',\n        'snapshot_last': 'Dernière photo à',\n        'snapshot_none': 'Photo indisponible',\n        'confort_start': 'Heure de début',\n        'confort_stop': 'Heure de fin',\n        'confort_workday': 'Jour travaillé',\n        'workday_title': 'Jours travaillés',\n        'workday0': 'Dimanche',\n        'workday1': 'Lundi',\n        'workday2': 'Mardi',\n        'workday3': 'Mercredi',\n        'workday4': 'Jeudi',\n        'workday5': 'Vendredi',\n        'workday6': 'Samedi',\n        'location_title': 'Emplacement',\n        'locationshort': 'Nom court',\n        'locationx': 'Coordonnée gauche',\n        'outdoor': 'Extérieur',\n        'locationy': 'Coordonnée haute',\n        'locationw': 'Largeur',\n        'locationh': 'Hauteur',\n        'map_title': 'Plan',\n        'map_upload': 'Importer un plan',\n        'map_delete': 'Supprimer le plan existant'\n    }\n};\n\nmsg = await node.linkcall('common - register - dictionary', msg);\n\nreturn;\n",
+        "func": "// Register dictionary\n\nmsg.payload = {\n    'flow': env.get('NR_FLOW_NAME'),\n    'en': {\n        'page_title': 'Rooms',\n        'camera_go2rtc': 'go2rtc live',\n        'cameraip_go2rtc': 'go2rtc address',\n        'cameratoken_go2rtc': 'Stream name',\n        'camera_help': 'go2rtc live: IP = go2rtc address http(s)://host[:port] without final /, Token = stream name, user and password unused.',\n        'camera_go2rtc_invalid': 'go2rtc: address http(s)://host[:port], stream name with letters, digits, _ and - only',\n        'live_open': 'Watch live',\n        'live_close': 'Close'\n    },\n    'fr': {\n        'page_title': 'Pièces',\n        'room_select': 'Sélectionner une pièce',\n        'opened': 'Ouvert',\n        'closed': 'Fermé',\n        'on': 'Allumé',\n        'off': 'Eteint',\n        'active': 'Actif',\n        'inactive': 'Inactif',\n        'selector': 'Sélecteur',\n        'various': 'Divers',\n        'unknown': 'Inconnu',\n        'list_title': 'Eléments',\n        'detail_title': \"Détail d'un élément\",\n        'switch': 'Interrupteurs',\n        'aperture': 'Ouvertures',\n        'climate': 'Climat',\n        'energy': 'Energie',\n        'battery': 'Batteries',\n        'security': 'Sécurité',\n        'scene_title': 'Scènes',\n        'confort_title': 'Heures de confort',\n        'confort_delete': 'Supprimer',\n        'workday': 'Jours travaillés',\n        'restday': 'Jour de repos',\n        'camera': 'Caméra',\n        'room': 'Pièce',\n        'confort': 'Heures de confort',\n        'location': 'Emplacement',\n        'map': 'Plan',\n        'history_loading': 'Chargement…',\n        'history_empty': 'Aucun historique sur les dernières 24 heures',\n        'history_now': 'Actuellement',\n        'history_min': 'Minimum',\n        'history_max': 'Maximum',\n\n        'room_title': 'Pièce',\n        'roomname': 'Nom',\n        'camera_title': 'Caméra',\n        'cameratype': 'Type',\n        'cameraip': 'IP',\n        'cameralogin': 'Utilisateur',\n        'camerapass': 'Mot de passe',\n        'cameratoken': 'Jeton',\n        'camera_go2rtc': 'Direct go2rtc',\n        'cameraip_go2rtc': 'Adresse go2rtc',\n        'cameratoken_go2rtc': 'Nom du flux',\n        'camera_help': 'Direct go2rtc : IP = adresse go2rtc http(s)://hôte[:port] sans / final, Jeton = nom du flux, utilisateur et mot de passe inutiles.',\n        'camera_go2rtc_invalid': 'go2rtc : adresse http(s)://hôte[:port], nom du flux en lettres, chiffres, _ et - uniquement',\n        'live_open': 'Voir le direct',\n        'live_close': 'Fermer',\n        'snapshot_last': 'Dernière photo à',\n        'snapshot_none': 'Photo indisponible',\n        'confort_start': 'Heure de début',\n        'confort_stop': 'Heure de fin',\n        'confort_workday': 'Jour travaillé',\n        'workday_title': 'Jours travaillés',\n        'workday0': 'Dimanche',\n        'workday1': 'Lundi',\n        'workday2': 'Mardi',\n        'workday3': 'Mercredi',\n        'workday4': 'Jeudi',\n        'workday5': 'Vendredi',\n        'workday6': 'Samedi',\n        'location_title': 'Emplacement',\n        'locationshort': 'Nom court',\n        'locationx': 'Coordonnée gauche',\n        'outdoor': 'Extérieur',\n        'locationy': 'Coordonnée haute',\n        'locationw': 'Largeur',\n        'locationh': 'Hauteur',\n        'map_title': 'Plan',\n        'map_upload': 'Importer un plan',\n        'map_delete': 'Supprimer le plan existant'\n    }\n};\n\nmsg = await node.linkcall('common - register - dictionary', msg);\n\nreturn;\n",
         "outputs": 0,
         "timeout": 0,
         "noerr": 0,
@@ -14459,6 +14516,65 @@
         "y": 3380,
         "wires": [
             []
+        ]
+    },
+    {
+        "id": "b641b98a0b1c676f",
+        "type": "group",
+        "z": "560376d6bba621ec",
+        "name": "room - live",
+        "style": {
+            "fill": "#6f2fa0",
+            "fill-opacity": "0.05",
+            "label": true
+        },
+        "nodes": [
+            "adfb7b367617a27e",
+            "00b9066bce30fe7a",
+            "2bfb3f3e9c340ac2"
+        ],
+        "x": 104,
+        "y": 3479,
+        "w": 592,
+        "h": 142
+    },
+    {
+        "id": "adfb7b367617a27e",
+        "type": "link in",
+        "z": "560376d6bba621ec",
+        "g": "b641b98a0b1c676f",
+        "name": "room - live",
+        "links": [
+            "b6b16c9ce4cb114d",
+            "ad9cf67b7b8161b0"
+        ],
+        "x": 145,
+        "y": 3520,
+        "wires": [
+            [
+                "2bfb3f3e9c340ac2"
+            ]
+        ]
+    },
+    {
+        "id": "2bfb3f3e9c340ac2",
+        "type": "function",
+        "z": "560376d6bba621ec",
+        "g": "b641b98a0b1c676f",
+        "name": "live",
+        "func": "\n// Get ui data\nmsg = await node.linkcall('common - ui - hmi', msg);\n\n// Answer to one tab only (msg._client), never to all\nif (msg.hmi.id === '' || typeof msg._client !== 'object' || msg._client === null) {\n\n    return;\n}\n\n// From the widget: state (page shown), open (button clicked)\n// From the room selection or the camera form: state (room or camera changed)\nlet action = 'state';\nif (typeof msg.payload === 'object' && msg.payload !== null && typeof msg.payload.live === 'string') {\n    action = msg.payload.live;\n}\nif (action !== 'state' && action !== 'open') {\n\n    return;\n}\n\nconst dictionary = (msg.dictionary || {}).room || {};\nconst client = msg._client;\n\n// Who sees the live view: describe.access.room.live (kid and more)\nmsg.access = 'room.live';\nmsg = await node.linkcall('common - user - access', msg);\n\n// Address built from the room camera only, never from the browser\nlet src = '';\nconst room = flow.get('room[\"' + msg.hmi.id + '\"]') || '';\nif (msg.allowed && typeof room === 'string' && room !== '' && room !== '-' && room !== '--') {\n    const camera = global.get('room.camera[\"' + room + '\"]') || {};\n    const ip = String(camera.ip || '').trim().replace(/\\/+$/, '');\n    const token = String(camera.token || '').trim();\n    if (camera.type === 'go2rtc' &&\n        /^https?:\\/\\/[^\\s\"'<>?#\\\\\\/]+(\\/[^\\s\"'<>?#\\\\]*)?$/.test(ip) &&\n        /^[A-Za-z0-9_-]+$/.test(token)\n    ) {\n        src = ip + '/stream.html?src=' + token + '&mode=webrtc,mse';\n    }\n}\n\nif (action === 'open' && src !== '') {\n    node.status({ 'fill': 'green', 'shape': 'dot', 'text': room + ' ' + new Date().toLocaleTimeString() });\n\n    return {\n        '_client': client,\n        'payload': {\n            'type': 'open',\n            'src': src\n        }\n    };\n}\n\n// Button shown or not (closes the live view of this tab)\nreturn {\n    '_client': client,\n    'payload': {\n        'type': 'state',\n        'show': src !== '',\n        'open': dictionary.live_open || 'Watch live',\n        'close': dictionary.live_close || 'Close'\n    }\n};\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 570,
+        "y": 3520,
+        "wires": [
+            [
+                "00b9066bce30fe7a"
+            ]
         ]
     },
     {

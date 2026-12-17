@@ -17,7 +17,7 @@ La documentation détaillée est sur [dknr-domotic.github.io](https://dknr-domot
 
 - **Toutes les sources DKNR** : chaque source se déclare par la discovery DKNR, ses appareils (parents) et ses entités sont créés automatiquement à la première publication.
 - **Accueil** : plan de la maison avec la température et l'humidité de chaque pièce, météo (OpenWeatherMap) et prochains événements du calendrier.
-- **Pièces** : entités de chaque pièce classées par usage (lumières, volets, ouvertures, températures...), pilotage direct, historique de chaque valeur et caméras (photo rafraîchie des caméras annoncées par les sources, voir plus bas).
+- **Pièces** : entités de chaque pièce classées par usage (lumières, volets, ouvertures, températures...), pilotage direct, historique de chaque valeur et caméras (photo rafraîchie des caméras annoncées par les sources, et direct à la demande par go2rtc, voir plus bas).
 - **Energie** : carte des flux (réseau, solaire, batterie, maison, lumières), graphiques de puissance, d'énergie et de batterie, tarif en cours.
 - **Scènes** : automatismes déclenchés par les entités (voir plus bas), avec le détail du dernier passage de chaque scène pour comprendre ce qu'elle a fait ou pourquoi elle s'est arrêtée.
 - **Calendrier** : anniversaires et événements, affichés sur l'accueil.
@@ -132,6 +132,45 @@ Dans la page d'une pièce, une carte par adresse distincte apparaît en tête d�
 * qui voit la pièce voit ses photos (visiteur compris) ; il n'y a ni vidéo ni action.
 
 Les photos ne sont gardées nulle part (ni fichier, ni contexte persistant).
+
+
+## Direct d'une caméra (go2rtc)
+
+Pour voir le direct d'une caméra (UniFi ou autre flux RTSP), DKNR Domotic s'appuie sur [go2rtc](https://github.com/AlexxIT/go2rtc), installé à part : go2rtc relaie le flux de la caméra vers le navigateur en WebRTC (ou MSE à défaut), sans réencodage. DKNR Domotic ne fait qu'afficher sa page `stream.html` dans la carte de la pièce, à la demande.
+
+Exemple de stack go2rtc (à adapter ; l'adresse RTSP de la caméra et son jeton ne doivent jamais être publiés) :
+
+```yaml
+services:
+  go2rtc:
+    image: alexxit/go2rtc
+    container_name: go2rtc
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./go2rtc.yaml:/config/go2rtc.yaml
+```
+
+```yaml
+# go2rtc.yaml
+streams:
+  # rtspx : RTSPS sans vérification du certificat (celui de la console UniFi est autosigné)
+  parking: rtspx://<ip de la console UniFi>:7441/<jeton RTSP de la caméra>
+```
+
+Réglage dans la page de la pièce, menu Caméra (niveau admin) :
+
+* Type : **Direct go2rtc** ;
+* IP : adresse complète de go2rtc, `http(s)://hôte[:port]` sans `/` final (ex. `https://cam.example.lan`) ;
+* Jeton : nom du flux dans go2rtc (ex. `parking`, lettres, chiffres, `_` et `-`) ;
+* Utilisateur et mot de passe : inutiles, à laisser vides.
+
+La carte de la pièce affiche alors un bouton **Voir le direct** (niveau enfant et plus, pas visiteur). Rien n'est chargé avant le clic ; **Fermer** arrête le flux, comme le passage de l'onglet en arrière-plan ou le départ de la page.
+
+À savoir :
+
+* l'adresse du direct est construite par DKNR Domotic à partir du réglage de la pièce et envoyée au seul écran qui la demande, mais c'est **le navigateur qui charge go2rtc directement** (iframe) : les niveaux de DKNR Domotic décident seulement qui voit le bouton, pas qui peut joindre go2rtc ;
+* il est donc recommandé de mettre go2rtc derrière un proxy HTTPS joignable seulement depuis le réseau local ou le VPN, et de ne pas l'exposer sur Internet ; si DKNR Domotic est servi en HTTPS, go2rtc doit l'être aussi (un navigateur refuse une iframe `http://` dans une page `https://`).
 
 
 ## Assistant (MCP)
