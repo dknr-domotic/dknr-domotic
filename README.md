@@ -156,7 +156,7 @@ Un compte lié reçoit tout : les alertes et le résumé journalier. Les questio
 
 * Commandes : `/maison`, `/pieces`, `/piece nom`, `/cherche texte`, `/problemes`, `/scenes`, `/resume` (en anglais : `/house`, `/rooms`, `/room`, `/search`, `/problems`, `/scenes`, `/summary`). Un nom de pièce ou un texte sans commande marche aussi.
 * Alertes : entités muettes, piles faibles, alertes actives (dont les défauts des sources), scènes en erreur. Un message quand un problème apparaît, un autre quand il est résolu.
-* Résumé journalier : températures du jour des sondes extérieures choisies dans la page **Energie**, prévision du lendemain, énergie du jour et ce qui reste à vérifier.
+* Résumé journalier : températures de la veille (min / max) des sondes extérieures choisies dans la page **Energie**, prévision du lendemain, énergie de la veille (journée complète, quelle que soit l'heure du résumé) et ce qui reste à vérifier.
 
 Un seul conteneur doit utiliser un même jeton : un second conteneur (de test par exemple) a besoin de son propre bot.
 
