@@ -1,6 +1,6 @@
 
 # Use fix Node-red docker release
-FROM nodered/node-red:5.0.10-24
+FROM nodered/node-red:5.0.12-24
 
 # Switch to root user
 USER root
